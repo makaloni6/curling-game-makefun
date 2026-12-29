@@ -122,7 +122,15 @@ function nameShot(match, stones, team, result, weight) {
     if (weight >= 88) return { family: 'HIT', name: 'PEEL', removed };
     return { family: 'HIT', name: stone.live && inHouse(stone) ? (Math.abs(stone.x) > 0.9 ? 'HIT AND ROLL' : 'HIT AND STAY') : 'TAKE-OUT', removed };
   }
-  if (knocks) return { family: weight > 60 ? 'HIT' : 'DRAW', name: 'TAP-BACK', removed };
+  // A touch that shifts nothing is still a draw; otherwise name whose stone was moved.
+  const moved = !knocks ? null : result.stones.map((now) => ({ now, was: stones.find((s) => s.id === now.id) }))
+    .filter(({ now, was }) => was && was.id !== stone.id && Math.hypot(now.x - was.x, now.y - was.y) > 0.3)
+    .sort((a, b) => distanceToButton(a.was) - distanceToButton(b.was))[0];
+  if (moved) {
+    const family = weight > 60 ? 'HIT' : 'DRAW';
+    if (moved.was.team === team) return { family, name: distanceToButton(moved.now) < distanceToButton(moved.was) ? 'RAISE' : 'SPLIT', removed };
+    return { family, name: family === 'HIT' ? 'BUMP AND STAY' : 'TAP-BACK', removed };
+  }
   if (!stone.live) return { family: 'NONE', name: 'THROUGH', removed };
   if (!inHouse(stone)) return { family: 'GUARD', name: describeSpot(stone).toUpperCase(), removed };
   const frozen = result.stones.some((s) => s.live && s.team !== team && s.y > stone.y && Math.hypot(s.x - stone.x, s.y - stone.y) < REACH + 0.12);

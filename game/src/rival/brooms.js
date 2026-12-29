@@ -6,7 +6,7 @@ import { STEP } from '../stones/slide.js';
 import { judgeSheet, playOut } from './skip.js';
 
 const BURST = 1.6; // seconds of sweeping each option is judged on
-export const SWEEP_COST = 0.026; // broom strength per second of sweeping
+export const SWEEP_COST = 0.018; // broom strength per second of sweeping
 
 const burst = (side) => {
   let left = BURST / STEP;

@@ -39,8 +39,8 @@ export const RINKS = [
     id: 'salthouse-dock', name: 'SALTHOUSE DOCK', note: 'Heavy frost: draws die short, glass counts for more.',
     ice: { drag: 1.08, swing: 0.95, glass: 1.4 },
     look: {
-      ...COMMON, ...NIGHT, sunDir: [0.3, -0.45, 0.84], sun: [0.36, 0.38, 0.40], sky: [0.52, 0.57, 0.64], ground: [0.30, 0.31, 0.35], fog: hex(0xaebfcd), fogFar: 60,
-      skyTop: hex(0x7f94aa), skyLow: hex(0xc3d0da), aurora: hex(0x000000), stars: 0, iceColor: hex(0xf7fbfd), iceDeep: hex(0xc9dae4), snowColor: hex(0xeef4f7),
+      ...COMMON, ...NIGHT, sunDir: [0.3, -0.45, 0.84], sun: [0.34, 0.34, 0.34], sky: [0.36, 0.41, 0.50], ground: [0.22, 0.24, 0.29], fog: hex(0xaebfcd), fogFar: 60,
+      skyTop: hex(0x7f94aa), skyLow: hex(0xc3d0da), aurora: hex(0x000000), stars: 0, iceColor: hex(0xe6eff4), iceDeep: hex(0xb3c9d6), snowColor: hex(0xeef4f7),
       seaColor: hex(0x6d8795), hill: hex(0x90a5b5), hillTop: hex(0xdde7ee), pines: 12, ringOuter: hex(0x14655f), ringInner: hex(0xd98a1f), trimA: hex(0x2b6f9e), trimB: hex(0xc8552b),
     },
   },
@@ -48,8 +48,8 @@ export const RINKS = [
     id: 'orchard-tarn', name: 'ORCHARD TARN', note: 'Keen ice: everything runs, so throw a little less.',
     ice: { drag: 0.93, swing: 1.08, glass: 0.9 },
     look: {
-      ...COMMON, ...NIGHT, sunDir: [-0.5, -0.32, 0.8], sun: [0.70, 0.62, 0.50], sky: [0.38, 0.48, 0.64], ground: [0.28, 0.30, 0.36], fog: hex(0xbcdcf5),
-      skyTop: hex(0x3f86d6), skyLow: hex(0xbfe2fa), aurora: hex(0x000000), stars: 0, iceColor: hex(0xffffff), iceDeep: hex(0xc6def5), snowColor: hex(0xf5f9ff),
+      ...COMMON, ...NIGHT, sunDir: [-0.5, -0.32, 0.8], sun: [0.56, 0.48, 0.38], sky: [0.29, 0.38, 0.53], ground: [0.22, 0.24, 0.30], fog: hex(0xbcdcf5),
+      skyTop: hex(0x3f86d6), skyLow: hex(0xbfe2fa), aurora: hex(0x000000), stars: 0, iceColor: hex(0xe9f2fc), iceDeep: hex(0xb4d0ec), snowColor: hex(0xf5f9ff),
       seaColor: hex(0x7fb0d6), hill: hex(0x6f93bd), hillTop: hex(0xf3f8ff), boats: false, lighthouse: false, pines: 60, ringOuter: hex(0x1e7a4a), ringInner: hex(0xd14d6f), trimB: hex(0x2d8f5a),
     },
   },
@@ -57,7 +57,7 @@ export const RINKS = [
     id: 'clockmakers-square', name: "CLOCKMAKERS' SQUARE", note: 'Straight town ice: curl is shy and hits run true.',
     ice: { drag: 1, swing: 0.7, glass: 1 },
     look: {
-      ...COMMON, ...NIGHT, sunDir: [0.4, -0.4, 0.82], sun: [0.44, 0.34, 0.48], sky: [0.42, 0.33, 0.60], ground: [0.24, 0.17, 0.32], fog: hex(0x5a3a74),
+      ...COMMON, ...NIGHT, sunDir: [0.4, -0.4, 0.82], sun: [0.42, 0.36, 0.44], sky: [0.35, 0.33, 0.58], ground: [0.24, 0.17, 0.32], fog: hex(0x5a3a74),
       skyTop: hex(0x1d1440), skyLow: hex(0xa0508a), aurora: hex(0xff7ab8), stars: 0.8, iceColor: hex(0xfaf3ff), iceDeep: hex(0xcbbbe6), snowColor: hex(0xeadff8),
       seaColor: hex(0x5b4a80), hill: hex(0x4d3a74), hillTop: hex(0xcdb6ea), boats: false, pines: 30, ringOuter: hex(0x8f2560), ringInner: hex(0x2a72c4), trimA: hex(0x9c2f6b), trimB: hex(0x2f6fb5),
     },

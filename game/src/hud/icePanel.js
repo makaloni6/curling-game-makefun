@@ -129,7 +129,7 @@ export function drawIcePanel(ctx, x, y, rally, look) {
     }
     stoneIcon(ctx, cx + 14, ry, 11, stone.team === YOU ? HOME_CLUB : club, stone.team === YOU);
     write(ctx, `${distance.toFixed(2)} M`, cx + 32, ry, 11.5, { color: counts ? '#fff' : INK.dim, weight: counts ? 'black' : 'regular' });
-    if (counts) write(ctx, '+1', x + W - 18, ry, 11.5, { color: INK.good, weight: 'black', align: 'right' });
+    if (counts) write(ctx, '+1', x + W - 18, ry, 11.5, { color: stone.team === YOU ? INK.amber : INK.bad, weight: 'black', align: 'right' });
   });
   const counting = ranked.filter((r) => r.counts);
   const sy = y + 58 + 6 * 33 + 8;

@@ -109,6 +109,11 @@ function drawSweeping(ctx, cx, y, rally) {
     write(ctx, 'HOLD TO HURRY', cx - 56 + w + 7, y + 66, 9, { color: INK.dim, weight: 'bold' });
     return;
   }
+  if (match.brooms[YOU] <= 0 && thrower === YOU) {
+    write(ctx, 'BROOMS ARE SPENT', cx, y + 36, 20, { color: INK.bad, weight: 'black', align: 'center' });
+    write(ctx, 'They rest until the next end. The glass you made still works.', cx, y + 66, 10, { color: INK.cream, weight: 'bold', align: 'center' });
+    return;
+  }
   const w = 214;
   const options = [['sweep-left', -1, '← A', 'POLISH LEFT', 'bends it left'], ['sweep-across', 0, 'HOLD SPACE', 'SWEEP ACROSS', 'farther and straighter'], ['sweep-right', 1, 'D →', 'POLISH RIGHT', 'bends it right']];
   const active = run.sweeper === YOU || thrower === YOU ? run.sweep : null;
@@ -128,7 +133,6 @@ function drawSweeping(ctx, cx, y, rally) {
     write(ctx, name, x + w / 2, y + 52, 12.5, { color: on ? '#06222a' : '#fff', weight: 'black', align: 'center' });
     write(ctx, effect, x + w / 2, y + 69, 9, { color: on ? '#0b4450' : INK.glass, weight: 'bold', align: 'center' });
   });
-  if (match.brooms[YOU] <= 0) write(ctx, 'BROOMS ARE SPENT', cx, y + 46, 20, { color: INK.bad, weight: 'black', align: 'center', outline: INK.deep });
 }
 
 export function drawHandBar(ctx, cx, y, rally) {

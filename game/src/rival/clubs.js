@@ -1,5 +1,6 @@
 // The clubs of the harbour. A club's taste bends which call its skip prefers, its hand is how far a
-// throw strays, and its brooms are how well it judges a sweep.
+// throw strays, and its brooms are how well it judges a sweep. `lean` is how much weight it holds back
+// on a draw, trusting the sweepers to carry the stone (and to leave a lane).
 
 export const HOME_CLUB = {
   name: 'WICKHAVEN', short: 'YOU', cap: 0xf6b21b, trim: 0xfff6d8, coat: 0xe8a91c, coatTrim: 0xfff0c2, hat: 0x1f3a6b,
@@ -20,7 +21,7 @@ export const CLUBS = [
   },
   {
     id: 'fenwatch', name: 'FENWATCH', skip: 'Ada Quill', nature: 'Sweeps long, leaves lanes', words: 'We will be needing that ice.',
-    cap: 0x1a9aa0, trim: 0xe0fffd, hat: 0x0d4a50, rink: 'millrace-pond', style: { hit: 0.9, guard: 1.1, draw: 1.35 }, hand: { aim: 0.12, hit: 0.17, weight: 3.4 }, brooms: 0.95,
+    cap: 0x1a9aa0, trim: 0xe0fffd, hat: 0x0d4a50, rink: 'millrace-pond', style: { hit: 0.9, guard: 1.1, draw: 1.35 }, hand: { aim: 0.12, hit: 0.17, weight: 3.4 }, brooms: 0.95, lean: 7,
   },
   {
     id: 'rookmoor', name: 'ROOKMOOR', skip: 'Isbel Crane', nature: 'Rides whatever lane you leave', words: 'Lovely lane. Is it taken?',
@@ -36,7 +37,7 @@ export const CLUBS = [
   },
   {
     id: 'old-lights', name: 'THE OLD LIGHTS', skip: 'Grandmother Gale', nature: 'Forty winters without a loss', words: 'I polished this harbour, child.',
-    cap: 0x2b3350, trim: 0xffd777, hat: 0x0e1220, rink: 'aurora-sound', style: { hit: 1.1, guard: 1.15, draw: 1.15 }, hand: { aim: 0.055, hit: 0.08, weight: 1.5 }, brooms: 1,
+    cap: 0x4d53b8, trim: 0xffd777, hat: 0x0e1220, rink: 'aurora-sound', style: { hit: 1.1, guard: 1.15, draw: 1.15 }, hand: { aim: 0.055, hit: 0.08, weight: 1.5 }, brooms: 1,
   },
 ];
 

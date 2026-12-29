@@ -1,12 +1,12 @@
 // Lays the signs out for each moment of play and keeps every one inside the window.
 
-import { RIVAL, YOU, isLastStone } from '../rules/match.js';
+import { YOU, isLastStone } from '../rules/match.js';
 import { situation } from '../play/rally.js';
 import { drawAim, drawBroomMark, drawCounting, drawFloaters, drawRun } from './callouts.js';
 import { HAND_BAR, drawHandBar } from './handBar.js';
 import { ICE_PANEL_WIDTH, drawIcePanel } from './icePanel.js';
 import { measure, write } from './lettering.js';
-import { BOARD, drawScoreboard, rackCounts } from './scoreboard.js';
+import { drawScoreboard, rackCounts } from './scoreboard.js';
 import { RULE, drawBonspiel, drawEndCard, drawFinal, drawFriendly, drawHelp, drawPause, drawProblemEnd, drawProblems, drawTitle } from './screens.js';
 import { drawShotPanel } from './shotPanel.js';
 import { INK, beginSigns, button, css, hammerIcon, roundBox } from './signs.js';
@@ -41,8 +41,6 @@ function drawPlay(ctx, vw, vh, app) {
   const { rally, camera, rink, season } = app;
   const { match, club, phase, thrower } = rally;
   const cx = vw / 2;
-  ctx.save();
-  ctx.scale(app.pixel, app.pixel);
   if (phase === 'aim') {
     drawAim(ctx, camera, rally, app.time);
     drawBroomMark(ctx, camera, rally);
@@ -50,7 +48,6 @@ function drawPlay(ctx, vw, vh, app) {
   if (phase === 'run') drawRun(ctx, camera, rally);
   if (phase === 'endcard') drawCounting(ctx, camera, rally);
   drawFloaters(ctx, camera, app.floaters);
-  ctx.restore();
   if (phase === 'final') {
     drawFinal(ctx, vw, vh, rally, app.context);
     return;
@@ -98,5 +95,3 @@ export function drawHud(ctx, vw, vh, app) {
     }
   }
 }
-
-export { BOARD, RIVAL };

@@ -4,12 +4,12 @@
 import { lookAt, multiply, perspective } from './gl.js';
 
 export const VIEWS = {
-  house: { x: 0, y: -1.35, z: 0, pitch: 0.95, distance: 10.9, turn: 0, fov: 0.6 },
-  above: { x: 0, y: -2.2, z: 0, pitch: 1.5, distance: 14.2, turn: 0, fov: 0.6 },
-  aim: { x: 0, y: -2.3, z: 0, pitch: 0.98, distance: 13.6, turn: 0, fov: 0.6 },
+  house: { x: 0, y: -0.85, z: 0, pitch: 0.95, distance: 11.4, turn: 0, fov: 0.6 },
+  above: { x: 0, y: -1.9, z: 0, pitch: 1.5, distance: 14.6, turn: 0, fov: 0.6 },
+  aim: { x: 0, y: -1.45, z: 0, pitch: 0.98, distance: 13.6, turn: 0, fov: 0.6 },
   hack: { x: 0, y: -34.4, z: 0.3, pitch: 0.42, distance: 7.2, turn: 0, fov: 0.7 },
   town: { x: 0, y: 1.5, z: 1.3, pitch: 0.2, distance: 15.5, turn: 0.32, fov: 0.66 },
-  podium: { x: 0, y: -0.4, z: 0.2, pitch: 0.56, distance: 11.2, turn: 0.34, fov: 0.62 },
+  podium: { x: 0, y: 1.0, z: 0.2, pitch: 0.6, distance: 11.6, turn: 0.26, fov: 0.62 },
 };
 
 export function createCamera() {
@@ -23,12 +23,13 @@ export function cameraTo(camera, view, { cut = false } = {}) {
 
 /** Ride along with a stone, easing into the house view as it arrives. */
 export function followStone(camera, stone) {
-  const arrive = Math.max(0, Math.min(1, (stone.y + 13) / 8));
+  const arrive = Math.max(0, Math.min(1, (stone.y + 15) / 11));
   const ease = arrive * arrive * (3 - 2 * arrive);
   const h = VIEWS.house;
+  // Stand back in the middle of the approach so the stone and the rings share the frame.
   camera.want = {
-    x: stone.x * 0.35 * (1 - ease), y: (stone.y + 2.6) * (1 - ease) + h.y * ease, z: 0,
-    pitch: 0.8 * (1 - ease) + h.pitch * ease, distance: 11.4 * (1 - ease) + h.distance * ease, turn: 0, fov: h.fov,
+    x: stone.x * 0.35 * (1 - ease), y: Math.min(h.y, stone.y + 2.6 + ease * 0.8), z: 0,
+    pitch: 0.8 * (1 - ease) + h.pitch * ease, distance: 11.4 + Math.sin(ease * Math.PI) * 3.2, turn: 0, fov: h.fov,
   };
 }
 

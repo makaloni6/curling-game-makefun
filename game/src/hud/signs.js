@@ -108,7 +108,7 @@ export function plate(ctx, x, y, w, h, text, { fill = '#fff6e0', ink = '#1a2036'
   ctx.shadowColor = 'transparent';
   ctx.fillStyle = 'rgba(40,20,5,0.7)';
   ctx.beginPath();
-  ctx.arc(0, 4, 1.7, 0, 7);
+  ctx.arc(0, 0.5, 1.8, 0, 7);
   ctx.fill();
   write(ctx, text, 0, h / 2 + 1.5, size, { color: ink, weight, align: 'center', fit: w - 8 });
   ctx.restore();

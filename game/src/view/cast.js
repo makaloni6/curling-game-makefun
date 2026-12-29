@@ -4,7 +4,7 @@
 import { SHEET } from '../sheet/geometry.js';
 import { YOU } from '../rules/match.js';
 import { HOME_CLUB } from '../rival/clubs.js';
-import { buildSkip, buildSweeper, buildThrower, makeKit } from './people.js';
+import { buildSkip, buildSweeper, buildThrower, buildWinner, makeKit } from './people.js';
 
 export function createCast(club) {
   return {
@@ -36,8 +36,8 @@ export function poseCast(cast, rally) {
   const mate = cast.mates[thrower];
   return (shape) => {
     const waiting = phase === 'aim' || phase === 'think';
-    // The throwing side's skip gives the target; the other skip waits behind the house.
-    if (waiting) buildSkip(shape, kit, cast.skipX, SHEET.teeY + 0.02, true);
+    // The throwing side's skip gives the line from behind the house, clear of the stones.
+    if (waiting) buildSkip(shape, kit, cast.skipX, SHEET.backY + 0.05, true);
     else buildSkip(shape, kit, Math.max(-1.5, Math.min(1.5, cast.skipX * 1.2)), 2.25, run?.sweep !== null);
     buildSkip(shape, cast.kits[1 - thrower], thrower === YOU ? 1.75 : -1.75, 2.35, false);
     if (phase === 'slide') buildThrower(shape, kit, stone.x, stone.y);
@@ -52,4 +52,10 @@ export function poseCast(cast, rally) {
     buildSweeper(shape, kit, x - spread - (side < 0 ? 0.04 : 0), y + lead, -1, cast.scrub, side > 0 ? 0.1 : cast.effort);
     buildSweeper(shape, mate, x + spread + (side > 0 ? 0.04 : 0), y + lead + 0.16, 1, cast.scrub + 1.9, side < 0 ? 0.1 : cast.effort);
   };
+}
+
+/** After the match the winning four jump either side of the house. */
+export function poseWinners(cast, team, time) {
+  const spots = [[-2.0, -2.5], [-1.45, -3.2], [1.5, -3.3], [2.05, -2.5]];
+  return (shape) => spots.forEach(([x, y], i) => buildWinner(shape, (i % 2 ? cast.mates : cast.kits)[team], x, y, time * 6.2 + i * 1.9));
 }

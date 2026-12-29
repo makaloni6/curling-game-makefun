@@ -2,6 +2,7 @@
 // while the stone runs it shows called weight against thrown weight and what the brooms have done.
 
 import { RIVAL, YOU } from '../rules/match.js';
+import { shotCount } from '../rules/end.js';
 import { WEIGHT_BANDS, weightName } from '../stones/simulate.js';
 import { write, wrap } from './lettering.js';
 import { INK, bar, css, hotspot, keycap, panel, roundBox, stoneIcon } from './signs.js';
@@ -12,6 +13,16 @@ const W = 262;
 const lieWords = (lies, club) => (lies.team === null ? 'BLANK HOUSE' : lies.team === YOU ? `YOU LIE ${lies.count}` : `${club.name} LIE ${lies.count}`);
 
 const why = { DRAW: 'Sits in the rings', GUARD: 'Shields what you have', HIT: 'Clears their stone' };
+
+/** What a call changes: [words, 1 good | 0 even | -1 bad], against how the house lies now. */
+function gainOf(call, rally) {
+  const now = shotCount(rally.match.stones.filter((s) => s !== rally.stone));
+  const { lies } = call;
+  if (lies.team === YOU) return [lieWords(lies, rally.club), 1];
+  if (lies.team === null) return [now.team === RIVAL ? 'WIPES THE HOUSE CLEAN' : 'HOUSE STAYS EMPTY', now.team === RIVAL ? 1 : 0];
+  if (now.team === RIVAL && lies.count < now.count) return [`CUTS THEM TO ${lies.count}`, 1];
+  return [`${rally.club.name} STILL LIE ${lies.count}`, now.team === RIVAL ? 0 : -1];
+}
 
 /** What a call risks, said plainly. */
 function costOf(call) {
@@ -43,7 +54,8 @@ function drawCalls(ctx, x, y, rally) {
     const percent = Math.round(call.made * 100);
     write(ctx, call.name, x + 52, cy + 20, 15, { color: ink, weight: 'black', fit: W - 128 });
     write(ctx, `${percent}%`, x + W - 22, cy + 20, 18, { color: on ? '#1c1405' : percent > 70 ? INK.good : percent > 45 ? INK.amber : INK.bad, weight: 'black', align: 'right' });
-    write(ctx, `+ ${lieWords(call.lies, rally.club)}`, x + 22, cy + 45, 10.5, { color: on ? '#145a2b' : INK.good, weight: 'bold', fit: W - 48 });
+    const [gain, good] = gainOf(call, rally);
+    write(ctx, `${good > 0 ? '+' : good < 0 ? '–' : '='} ${gain}`, x + 22, cy + 45, 11, { color: good > 0 ? (on ? '#145a2b' : INK.good) : good < 0 ? (on ? '#8a1f12' : INK.bad) : soft, weight: 'black', fit: W - 48 });
     write(ctx, `– ${costOf(call)}`, x + 22, cy + 65, 9.6, { color: on ? '#8a1f12' : INK.bad, weight: 'regular', fit: W - 48 });
     const glass = Math.round(call.glass * 100);
     write(ctx, glass > 8 ? `Rides glass for ${glass}% of the way` : why[call.family], x + 22, cy + 86, 9.6, { color: glass > 8 ? (on ? '#0b5866' : INK.glass) : soft, weight: glass > 8 ? 'bold' : 'regular', fit: W - 48 });
@@ -103,6 +115,13 @@ function drawRunning(ctx, x, y, rally) {
     write(ctx, run.removed.length > 1 ? 'DOUBLE!' : run.removed.length ? 'TAKEN OUT' : 'CONTACT', x + W / 2, y + 205, 24, { color: INK.amber, weight: 'black', align: 'center', fit: W - 40 });
     write(ctx, `Hit at ${run.firstKnock.force.toFixed(1)} m/s`, x + W / 2, y + 236, 11, { color: INK.cream, align: 'center' });
     write(ctx, `${run.removed.length} off the sheet`, x + W / 2, y + 260, 11, { color: INK.dim, align: 'center' });
+  } else if (run.base.knocks && !run.now.knocks && run.sweptFor > 0.2) {
+    write(ctx, 'CLEARED IT', x + W / 2, y + 208, 27, { color: '#fff', weight: 'black', align: 'center', fit: W - 40 });
+    write(ctx, 'Unswept, it hits a stone', x + W / 2, y + 245, 10.5, { color: INK.glass, weight: 'bold', align: 'center' });
+  } else if (run.called > 60) {
+    write(ctx, `${Math.abs(run.held).toFixed(1)} M`, x + W / 2, y + 208, 32, { color: '#fff', weight: 'black', align: 'center' });
+    write(ctx, run.held * run.handle > 0 ? 'MORE BEND' : 'HELD STRAIGHTER', x + W / 2, y + 243, 11.5, { color: INK.glass, weight: 'bold', align: 'center' });
+    write(ctx, 'than the same stone unswept', x + W / 2, y + 268, 8.4, { color: INK.dim, align: 'center' });
   } else {
     const held = Math.abs(run.held);
     write(ctx, `${signed(run.carry)} M`, x + 22, y + 203, 24, { color: '#fff', weight: 'black' });

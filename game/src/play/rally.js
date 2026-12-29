@@ -14,6 +14,8 @@ import { SLIDE_SECONDS, judgeRelease, slideProgress, slideY } from './release.js
 export const ICE_SPEED = 2.3; // seconds of ice time per second of play
 const HASTE = 3; // how much faster it runs while you hold the hurry key
 const THINK_AT_LEAST = 1.3;
+const CLEAN_HAND = { aim: 0.1, hit: 0.075, weight: 6 };
+const LOOSE_HAND = { aim: 0.15, hit: 0.12, weight: 7 };
 
 const freshTally = () => ({ thrown: 0, made: 0, takeouts: 0, laid: 0, ridden: 0, swept: 0, clean: 0, best: 0 });
 
@@ -45,7 +47,7 @@ function beginTurn(rally) {
   const mine = rally.thrower === YOU;
   // The stone being thrown is already on the match's list, so the skip reads the sheet without it.
   const sheet = { ...match, stones: match.stones.filter((s) => s !== rally.stone) };
-  rally.reading = readTheIce(sheet, rally.thrower, mine ? { random: rally.random, error: { aim: 0.07, hit: 0.1, weight: 1.9 } } : { random: rally.random, error: rally.hand, style: rally.club.style });
+  rally.reading = readTheIce(sheet, rally.thrower, mine ? { random: rally.random, error: CLEAN_HAND } : { random: rally.random, error: rally.hand, style: rally.club.style });
   rally.preview = null;
   rally.emit('turn', rally);
 }
@@ -132,10 +134,14 @@ function release(rally, judged) {
   const mine = rally.thrower === YOU;
   let shot;
   if (mine) {
-    const slip = judged.clean ? 0 : (rally.random() - 0.5) * 0.02 * Math.abs(judged.error);
-    shot = { ...rally.aim, weight: rally.aim.weight + judged.error, aimX: rally.aim.aimX + slip };
+    // Even a clean release wanders a little. The brooms are there to finish the shot.
+    shot = noisy(rally.aim, judged.clean ? CLEAN_HAND : LOOSE_HAND, rally.random);
+    shot.weight += judged.error;
     if (judged.clean) rally.tally[YOU].clean++;
-  } else shot = noisy(rally.call.shot, rally.hand, rally.random);
+  } else {
+    shot = noisy(rally.call.shot, rally.hand, rally.random);
+    if (rally.call.family !== 'HIT' && match.brooms[RIVAL] > 0.15) shot.weight -= rally.club.lean ?? 3;
+  }
   const called = mine ? rally.aim : rally.call.shot;
   rally.before = copyStones(match.stones);
   releaseStone(stone, shot);
@@ -209,8 +215,9 @@ function sweepStep(rally, asked) {
 function runStep(rally, asked) {
   const { match, stone, run } = rally;
   if (rally.thrower === RIVAL && run.steps >= run.nextCall) {
-    run.nextCall = run.steps + 26;
     run.sweepAsked = rally.random() < 0.35 + rally.club.brooms * 0.65 ? callBrooms(match, stone, rally.call, match.brooms[RIVAL]) : null;
+    // A crew that has started keeps at it for a stretch: brooms leave lanes, not dashes.
+    run.nextCall = run.steps + (run.sweepAsked === null ? 26 : 74);
   }
   const fromTeam = glassOwner(match.glass, stone.x, stone.y);
   if (fromTeam !== null && fromTeam !== rally.thrower && glassAt(match.glass, stone.x, stone.y) > 0.35) {

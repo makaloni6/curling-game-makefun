@@ -137,3 +137,17 @@ export function buildThrower(shape, kit, x, y) {
 }
 
 export const makeKit = (coat, trim, hat, skin = 1) => ({ coat: rgb(coat), trim: rgb(trim), hat: rgb(hat), skin: SKIN[skin % SKIN.length] });
+
+/** A curler who has just won, broom overhead, hopping to `beat`. */
+export function buildWinner(shape, kit, x, y, beat) {
+  shape.place(x, y, Math.max(0, Math.sin(beat)) * 0.16, Math.PI + Math.sin(beat * 0.5) * 0.35);
+  legs(shape, 0.07);
+  curlerBody(shape, kit, 0.02);
+  const lift = 1.84 + Math.sin(beat) * 0.06;
+  for (const side of [-1, 1]) {
+    shape.bar([side * 0.2, 0.02, 1.3], [side * 0.3, 0.1, lift], 0.055, kit.coat, { sides: 6 });
+    shape.ball(side * 0.3, 0.1, lift + 0.03, 0.062, kit.trim, { sides: 6, rows: 4 });
+  }
+  shape.bar([-0.62, 0.1, lift - 0.02], [0.66, 0.1, lift + 0.1], 0.02, BIRCH, { sides: 5 });
+  shape.box(0.62, 0.03, lift + 0.02, 0.74, 0.17, lift + 0.2, kit.trim);
+}

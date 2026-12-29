@@ -10,7 +10,7 @@ import { PROBLEMS, setProblem } from './play/problems.js';
 import { listen, takePresses } from './play/controls.js';
 import { keepMatch, keptMatch, loadSeason, saveSeason } from './play/season.js';
 import { VIEWS, cameraTo, createCamera, followStone, toIce, updateCamera } from './view/camera.js';
-import { createCast, poseCast, updateCast } from './view/cast.js';
+import { createCast, poseCast, poseWinners, updateCast } from './view/cast.js';
 import { chipsFromKnock, confetti, createSparks, frostFromBroom, snowfall, updateSparks } from './view/sparks.js';
 import { createStage, drawStage, resizeStage, setRink, setStoneColors } from './view/stage.js';
 import { gaugeBox, HAND_BAR } from './hud/handBar.js';
@@ -240,7 +240,7 @@ function holdAim(dt) {
     const box = gaugeBox(app.vw / 2, app.vh - HAND_BAR.height - 34);
     setAim(rally, { weight: ((mouse.x / app.pixel - box.x) / box.w) * 100 });
   } else if (app.dragging === 'ice') {
-    const spot = toIce(app.camera, mouse.x, mouse.y);
+    const spot = toIce(app.camera, mouse.x / app.pixel, mouse.y / app.pixel);
     if (spot) setAim(rally, { aimX: spot.x });
   }
 }
@@ -258,7 +258,7 @@ function sweepAsked() {
   const over = buttonAt(mouse.x / app.pixel, mouse.y / app.pixel);
   if (over?.startsWith('sweep-')) return { 'sweep-left': -1, 'sweep-across': 0, 'sweep-right': 1 }[over];
   if (over) return null;
-  const spot = toIce(app.camera, mouse.x, mouse.y);
+  const spot = toIce(app.camera, mouse.x / app.pixel, mouse.y / app.pixel);
   const off = spot ? spot.x - rally.stone.x : 0;
   return Math.abs(off) < 0.3 ? 0 : Math.sign(off);
 }
@@ -334,19 +334,19 @@ function fitWindow() {
   app.pixel = Math.min(width / 1280, height / 800);
   app.vw = width / app.pixel;
   app.vh = height / app.pixel;
-  return { width, height, signDense };
+  return signDense;
 }
 
 function draw(dt) {
-  const { width, height, signDense } = fitWindow();
-  updateCamera(app.camera, dt, width, height, app.time);
+  const signDense = fitWindow();
+  updateCamera(app.camera, dt, app.vw, app.vh, app.time);
   const { rally } = app;
   const match = rally?.match ?? idle.match;
   drawStage(stage, app.camera, {
     glass: rally ? match.glass : idle.glass,
     stones: match.stones.filter((s) => s.live),
     sparks: app.sparks,
-    pose: rally && rally.phase !== 'final' ? poseCast(app.cast, rally) : () => {},
+    pose: !rally ? () => {} : rally.phase === 'final' ? poseWinners(app.cast, winner(match), app.time) : poseCast(app.cast, rally),
   }, app.time);
   signs.setTransform(app.pixel * signDense, 0, 0, app.pixel * signDense, 0, 0);
   signs.clearRect(0, 0, app.vw, app.vh);
@@ -366,5 +366,5 @@ function frame(now) {
 openRink(findRink('lantern-quay'), findClub('rookmoor'));
 cameraTo(app.camera, VIEWS.town, { cut: true });
 // A handle for play-testing from the console: the live state and the clock, nothing the game needs.
-window.glasswake = { app, stage, advance, draw, resumeMatch, press };
+window.glasswake = { app, stage, advance, draw, takeInput, press };
 requestAnimationFrame(frame);
