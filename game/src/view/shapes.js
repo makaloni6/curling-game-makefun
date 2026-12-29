@@ -14,6 +14,7 @@ export class Shape {
     this.turn = 0;
     this.scale = 1;
     this.sway = [0, 0];
+    this.carved = false;
   }
 
   /** Move the modeller's hand: later solids are built around this spot. */
@@ -29,6 +30,22 @@ export class Shape {
     const s = Math.sin(this.turn);
     const k = this.scale;
     this.data.push(this.at[0] + (p[0] * c - p[1] * s) * k, this.at[1] + (p[0] * s + p[1] * c) * k, this.at[2] + p[2] * k, n[0] * c - n[1] * s, n[0] * s + n[1] * c, n[2], color[0], color[1], color[2], glow, this.sway[0], this.sway[1]);
+  }
+
+  /** Corners of one side of a round solid: smooth as given, or cut flat like whittled wood. */
+  side(points, normals, order, color, glow) {
+    if (!this.carved) {
+      for (const k of order) this.vertex(points[k], normals[k], color, glow);
+      return;
+    }
+    const [a, b, c] = order.map((k) => points[k]);
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const out = normals[order[0]];
+    const l = (Math.hypot(n[0], n[1], n[2]) || 1) * (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0 ? -1 : 1);
+    n = [n[0] / l, n[1] / l, n[2] / l];
+    for (const k of order) this.vertex(points[k], n, color, glow);
   }
 
   quad(a, b, c, d, color, glow = 0) {
@@ -94,7 +111,7 @@ export class Shape {
         const p = [[x + c0 * r0, y + s0 * r0, z0], [x + c1 * r0, y + s1 * r0, z0], [x + c1 * r1, y + s1 * r1, z1], [x + c0 * r1, y + s0 * r1, z1]];
         const n = [[c0 * n0[0], s0 * n0[0], n0[1]], [c1 * n0[0], s1 * n0[0], n0[1]], [c1 * n1[0], s1 * n1[0], n1[1]], [c0 * n1[0], s0 * n1[0], n1[1]]];
         const order = r0 < 1e-5 ? [0, 2, 3] : r1 < 1e-5 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3];
-        for (const k of order) this.vertex(p[k], n[k], paint, glow);
+        this.side(p, n, order, paint, glow);
       }
     }
     return this;
@@ -127,8 +144,7 @@ export class Shape {
         return [u[0] * c + v[0] * q, u[1] * c + v[1] * q, u[2] * c + v[2] * q];
       });
       const at = (p, n, rr) => [p[0] + n[0] * rr, p[1] + n[1] * rr, p[2] + n[2] * rr];
-      const corners = [[at(a, ring[0], r), ring[0]], [at(a, ring[1], r), ring[1]], [at(b, ring[1], r2), ring[1]], [at(b, ring[0], r2), ring[0]]];
-      for (const k of [0, 1, 2, 0, 2, 3]) this.vertex(corners[k][0], corners[k][1], color, glow);
+      this.side([at(a, ring[0], r), at(a, ring[1], r), at(b, ring[1], r2), at(b, ring[0], r2)], [ring[0], ring[1], ring[1], ring[0]], [0, 1, 2, 0, 2, 3], color, glow);
     }
     return this;
   }

@@ -4,12 +4,12 @@
 import { SHEET } from '../sheet/geometry.js';
 import { YOU } from '../rules/match.js';
 import { HOME_CLUB } from '../rival/clubs.js';
-import { buildSkip, buildSweeper, buildThrower, buildWinner, makeKit } from './people.js';
+import { buildSkip, buildSweeper, buildThrower, buildWinner, makeKit } from './curlers.js';
 
 export function createCast(club) {
   return {
-    kits: [makeKit(HOME_CLUB.coat, HOME_CLUB.coatTrim, HOME_CLUB.hat, 0), makeKit(club.cap, club.trim, club.hat, 2)],
-    mates: [makeKit(HOME_CLUB.coat, HOME_CLUB.coatTrim, HOME_CLUB.hat, 3), makeKit(club.cap, club.trim, club.hat, 4)],
+    kits: [makeKit(HOME_CLUB.coat, HOME_CLUB.coatTrim, HOME_CLUB.hat, 'ring', 0), makeKit(club.cap, club.trim, club.hat, 'cross', 2)],
+    mates: [makeKit(HOME_CLUB.coat, HOME_CLUB.coatTrim, HOME_CLUB.hat, 'ring', 3), makeKit(club.cap, club.trim, club.hat, 'cross', 1)],
     at: { x: 0, y: -30, apart: 0 }, skipX: 0, scrub: 0, effort: 0,
   };
 }
