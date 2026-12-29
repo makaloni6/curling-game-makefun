@@ -70,8 +70,6 @@ function hear(event, detail) {
     chipsFromKnock(sparks, detail.x, detail.y, detail.force);
     camera.shake = Math.max(camera.shake, Math.min(1.6, detail.force * 0.6));
     if (detail.force > 0.9) app.slow = 0.32;
-  } else if (event === 'out') {
-    if (detail.why !== 'hog' && detail.stone.y > -6) floater('OUT', Math.max(-2, Math.min(2, detail.stone.x)), Math.min(1.7, detail.stone.y), { size: 20, color: '#ffd9d0' });
   } else if (event === 'release') playRelease(sound, detail.clean);
   else if (event === 'pick') playClick(sound);
   else if (event === 'verdict') {

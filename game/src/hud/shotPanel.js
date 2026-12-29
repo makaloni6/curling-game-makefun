@@ -110,9 +110,9 @@ function drawRunning(ctx, x, y, rally) {
   ctx.fillStyle = 'rgba(95,227,242,0.13)';
   roundBox(ctx, x + 12, y + 150, W - 24, 130, 8);
   ctx.fill();
-  write(ctx, run.sweep !== null ? 'SWEEPING!' : run.sweptFor > 0.2 ? 'THE BROOMS HAVE' : 'SWEEP TO MAKE GLASS', x + W / 2, y + 169, 11.5, { color: INK.glass, weight: 'black', align: 'center', fit: W - 44 });
+  write(ctx, run.knocks ? (rally.phase === 'settle' ? 'THE HIT' : 'STONES MOVING') : run.sweep !== null ? 'SWEEPING!' : run.sweptFor > 0.2 ? 'THE BROOMS HAVE' : 'SWEEP TO MAKE GLASS', x + W / 2, y + 169, 11.5, { color: INK.glass, weight: 'black', align: 'center', fit: W - 44 });
   if (run.knocks) {
-    write(ctx, run.removed.length > 1 ? 'DOUBLE!' : run.removed.length ? 'TAKEN OUT' : 'CONTACT', x + W / 2, y + 205, 24, { color: INK.amber, weight: 'black', align: 'center', fit: W - 40 });
+    write(ctx, run.removed.length > 2 ? 'TRIPLE!' : run.removed.length > 1 ? 'DOUBLE!' : run.removed.length ? 'TAKEN OUT' : 'CONTACT', x + W / 2, y + 205, 24, { color: INK.amber, weight: 'black', align: 'center', fit: W - 40 });
     write(ctx, `Hit at ${run.firstKnock.force.toFixed(1)} m/s`, x + W / 2, y + 236, 11, { color: INK.cream, align: 'center' });
     write(ctx, `${run.removed.length} off the sheet`, x + W / 2, y + 260, 11, { color: INK.dim, align: 'center' });
   } else if (run.base.knocks && !run.now.knocks && run.sweptFor > 0.2) {

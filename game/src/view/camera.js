@@ -9,7 +9,7 @@ export const VIEWS = {
   aim: { x: 0, y: -1.45, z: 0, pitch: 0.98, distance: 13.6, turn: 0, fov: 0.6 },
   hack: { x: 0, y: -34.4, z: 0.3, pitch: 0.42, distance: 7.2, turn: 0, fov: 0.7 },
   town: { x: 0, y: 1.5, z: 1.3, pitch: 0.2, distance: 15.5, turn: 0.32, fov: 0.66 },
-  podium: { x: 0, y: 1.0, z: 0.2, pitch: 0.6, distance: 11.6, turn: 0.26, fov: 0.62 },
+  podium: { x: 0, y: 1.9, z: 0.3, pitch: 0.4, distance: 13, turn: 0.24, fov: 0.62 },
 };
 
 export function createCamera() {

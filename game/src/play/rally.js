@@ -370,7 +370,7 @@ export function situation(rally) {
     }
     return `${who} HAMMER · LAST STONE OF THE END`;
   }
-  const left = stonesLeft(match, thrower) - (rally.phase === 'settle' ? 0 : 0);
+  const left = stonesLeft(match, thrower);
   const state = lies.team === null ? 'HOUSE IS EMPTY' : lies.team === YOU ? `YOU LIE ${lies.count}` : `${club.name} LIE ${lies.count}`;
   return `${state} · ${left} ${left === 1 ? 'STONE' : 'STONES'} LEFT TO THROW`;
 }

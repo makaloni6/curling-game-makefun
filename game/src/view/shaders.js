@@ -116,8 +116,13 @@ void main() {
   vec2 lane = texture(uGlass, g).rg;
   float polish = lane.r;
   vec3 rimColor = mix(uRimYou, uRimRival, smoothstep(0.4, 0.6, lane.g));
-  float on = smoothstep(0.16, 0.62, polish);
-  float rim = smoothstep(0.08, 0.3, polish) * (1.0 - smoothstep(0.34, 0.66, polish));
+  float on = smoothstep(0.1, 0.62, polish);
+  // The owner's colour runs where glass meets pebble, however worn the glass is.
+  vec4 round4 = vec4(texture(uGlass, g + vec2(0.024, 0.0) / uGlassArea.zw).r, texture(uGlass, g - vec2(0.024, 0.0) / uGlassArea.zw).r,
+    texture(uGlass, g + vec2(0.0, 0.03) / uGlassArea.zw).r, texture(uGlass, g - vec2(0.0, 0.03) / uGlassArea.zw).r);
+  float hi = max(max(round4.x, round4.y), max(round4.z, round4.w));
+  float lo = min(min(round4.x, round4.y), min(round4.z, round4.w));
+  float rim = smoothstep(0.08, 0.3, hi) * smoothstep(0.45, 0.85, (hi - lo) / max(hi, 0.001));
   vec2 px = gl_FragCoord.xy / uScreen;
   float shiver = (noise(p * 9.0) - 0.5) * (1.0 - on);
   vec3 soft = textureLod(uMirror, px + shiver * 0.03, 4.6).rgb;

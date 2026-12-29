@@ -56,8 +56,8 @@ export function drawTitle(ctx, vw, vh, season, hasKept) {
 
 const LESSONS = [
   ['AIM', [['CLICK ICE', 'put the skip\'s broom down'], ['W S', 'more or less weight (or the wheel)'], ['Q E', 'choose which way it curls'], ['1 2 3', 'take one of the skip\'s calls']]],
-  ['THROW', [['SPACE', 'start the slide from the hack'], ['SPACE', 'again at the mark to let go clean'], ['', 'Early is light, late is heavy.']]],
-  ['SWEEP', [['SPACE', 'hold: farther and straighter'], ['A D', 'hold: polish one edge, the stone leans to it'], ['', 'Broom strength is shared across the end.'], ['', 'Past the tee line you may sweep theirs too.']]],
+  ['THROW', [['SPACE', 'start the slide from the hack'], ['SPACE', 'again at the mark to let go clean'], ['', 'Early is light, late is heavy.'], ['', 'Even a clean stone wanders. The brooms finish the shot.']]],
+  ['SWEEP', [['SPACE', 'hold: farther and straighter'], ['A D', 'hold: polish one edge, the stone leans to it'], ['', 'Blue path: keep sweeping. Red path: never swept.'], ['', 'Broom strength is shared across the end.'], ['', 'Past the tee line you may sweep theirs too.']]],
   ['SCORE', [['', 'Only the side nearest the button scores: one for each stone inside the rival\'s best.'], ['', 'Whoever scores gives up the hammer, the last stone.'], ['', 'Early guards are protected and go back if removed.']]],
 ];
 
@@ -181,7 +181,7 @@ export function drawProblems(ctx, vw, vh, season) {
   const y = (vh - h) / 2;
   panel(ctx, x, y, w, h);
   write(ctx, 'LAST STONE', vw / 2, y + 40, 24, { color: INK.amber, weight: 'black', align: 'center' });
-  write(ctx, 'Fourth end, one down, your hammer. The glass is already there. One throw to win it.', vw / 2, y + 70, 10.5, { color: INK.cream, align: 'center' });
+  write(ctx, 'Fourth end, behind, your hammer. The glass is already there. One throw to win it.', vw / 2, y + 70, 10.5, { color: INK.cream, align: 'center' });
   PROBLEMS.forEach((problem, i) => {
     const bx = x + 28 + (i % 3) * 316;
     const by = y + 94 + Math.floor(i / 3) * 104;
@@ -265,6 +265,7 @@ export function drawFinal(ctx, vw, vh, rally, context) {
   const by = vh - 82;
   if (context.litNow) write(ctx, `${club.name}'S LANTERN IS LIT · ${context.beaten} OF ${CLUBS.length}`, vw / 2, by - 30, 17, { color: INK.amber, weight: 'black', align: 'center', outline: INK.deep, outlineWidth: 5 });
   button(ctx, 'restart', vw / 2 - 300, by, 290, 54, 'PLAY AGAIN · R', { on: true, size: 16 });
+  write(ctx, `${CLUBS.length} CLUBS · ${RINKS.length} RINKS · ${PROBLEMS.length} LAST-STONE PROBLEMS`, vw / 2, vh - 15, 12.5, { color: INK.glass, weight: 'black', align: 'center', outline: INK.deep, outlineWidth: 4 });
   button(ctx, 'leave', vw / 2 + 10, by, 290, 54, context.bonspiel ? 'BACK TO THE LADDER' : 'LEAVE THE RINK', { size: 15 });
 }
 

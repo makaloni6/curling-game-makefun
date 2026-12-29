@@ -2,20 +2,20 @@
 // ranks them by what they are worth and how often they come off. Rivals play its first choice; the
 // player sees its best draw, guard and hit as three calls to pick from.
 
-import { HOUSE, SHEET, STONE_RADIUS, describeSpot, distanceToButton, inGuardZone, inHouse } from '../sheet/geometry.js';
+import { SHEET, STONE_RADIUS, describeSpot, distanceToButton, inGuardZone, inHouse } from '../sheet/geometry.js';
 import { glassAt } from '../sheet/glass.js';
 import { brokenGuards, protectedStones, rankHouse, shotCount } from '../rules/end.js';
-import { YOU, isLastStone, totalScore } from '../rules/match.js';
+import { totalScore } from '../rules/match.js';
 import { createStone, forecastShot, releaseStone } from '../stones/simulate.js';
 
 const REACH = STONE_RADIUS * 2;
-export const PLAIN_STYLE = { hit: 1, guard: 1, draw: 1 };
-export const CLUB_HAND = { aim: 0.075, hit: 0.12, weight: 1.9 };
+const PLAIN_STYLE = { hit: 1, guard: 1, draw: 1 };
+const CLUB_HAND = { aim: 0.075, hit: 0.12, weight: 1.9 };
 
 // ---- solving for the shot -------------------------------------------------------------------
 
 /** The weight and broom that rest an undisturbed stone on (x, y), lanes of glass included. */
-export function solveDraw(match, x, y, handle) {
+function solveDraw(match, x, y, handle) {
   const shot = { weight: ((y + 6.9) / 9.1) * 60, aimX: x - handle * 1.15, handle };
   const probe = createStone(0, 0);
   for (let i = 0; i < 6; i++) {
@@ -34,7 +34,7 @@ export function solveDraw(match, x, y, handle) {
 }
 
 /** The broom that brings a stone of this weight onto a rival at `offset` (in stone widths). */
-export function solveHit(match, target, offset, weight, handle) {
+function solveHit(match, target, offset, weight, handle) {
   const shot = { weight, aimX: target.x - handle * 0.3, handle };
   const wantX = target.x + offset * REACH;
   const wantY = target.y - Math.sqrt(Math.max(0, 1 - offset * offset)) * REACH;
@@ -140,7 +140,7 @@ function nameShot(match, stones, team, result, weight) {
 }
 
 /** Share of the path that runs on glass already laid. */
-export function shareOnGlass(match, path) {
+function shareOnGlass(match, path) {
   if (path.length < 4) return 0;
   let on = 0;
   for (let i = 0; i < path.length; i += 2) if (glassAt(match.glass, path[i], path[i + 1]) > 0.35) on++;
@@ -216,7 +216,7 @@ export function* readTheIce(match, team, { style = PLAIN_STYLE, error = CLUB_HAN
     let sum = 0;
     let made = 0;
     const runs = 7;
-    const bar = nothing + (t.value - nothing) * 0.55;
+    const bar = nothing + (t.value - nothing) * 0.75;
     for (let i = 0; i < runs; i++) {
       releaseStone(delivered, noisy(t.shot, error, random));
       const value = judgeSheet(match, playOut(match, [...stones, delivered], delivered).stones, team, toCome);
@@ -234,21 +234,7 @@ export function* readTheIce(match, team, { style = PLAIN_STYLE, error = CLUB_HAN
   return finalists.sort((a, b) => b.rank - a.rank);
 }
 
-/** Run the reading to the end at once, for tests and for simulated matches. */
-export function readNow(match, team, options) {
-  const reading = readTheIce(match, team, options);
-  let step = reading.next();
-  while (!step.done) step = reading.next();
-  return step.value;
-}
-
 /** The best call of each family, in the order the panel shows them. */
 export function threeCalls(calls) {
   return ['DRAW', 'GUARD', 'HIT'].map((family) => calls.find((c) => c.family === family) ?? null);
 }
-
-export const isDesperate = (match, team) => match.end >= match.ends && totalScore(match, team) < totalScore(match, 1 - team);
-
-export const lastStoneFor = (match) => (isLastStone(match) ? (match.hammer === YOU ? 'yours' : 'theirs') : null);
-
-export const ringName = (stone) => (distanceToButton(stone) < HOUSE.button + 0.1 ? 'button' : describeSpot(stone));

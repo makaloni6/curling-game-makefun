@@ -30,7 +30,7 @@ function lanePicture(glass, club) {
       const p = glass.polish[i];
       if (p < 0.12) continue;
       const o = ((GLASS_ROWS - 1 - r) * GLASS_COLUMNS + c) * 4;
-      const rim = c > 0 && c < GLASS_COLUMNS - 1 && (glass.polish[i - 1] < 0.3 || glass.polish[i + 1] < 0.3);
+      const rim = c > 0 && c < GLASS_COLUMNS - 1 && (glass.polish[i - 1] < p * 0.4 || glass.polish[i + 1] < p * 0.4);
       const tone = rim ? tones[glass.owner[i]] : [12, 104, 148];
       image.data[o] = tone[0];
       image.data[o + 1] = tone[1];
@@ -116,7 +116,8 @@ export function drawIcePanel(ctx, x, y, rally, look) {
   write(ctx, 'FULL SHEET', x + 60, y + 25, 9.5, { color: INK.amber, weight: 'black', align: 'center' });
   const cx = x + 118;
   const room = W - 132;
-  const live = rally.phase === 'run' || rally.phase === 'settle' ? match.stones : match.stones.filter((s) => s !== rally.stone);
+  const inHand = ['aim', 'think', 'slide'].includes(rally.phase);
+  const live = inHand ? match.stones.filter((s) => s !== rally.stone) : match.stones;
   const ranked = rankHouse(live);
   write(ctx, 'IN THE HOUSE', cx + room / 2, y + 25, 9.5, { color: INK.amber, weight: 'black', align: 'center' });
   if (!ranked.length) write(ctx, 'Empty', cx + room / 2, y + 66, 12, { color: INK.dim, align: 'center' });

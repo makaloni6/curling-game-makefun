@@ -86,19 +86,3 @@ export function glassLength(glass) {
   }
   return rows * CELL;
 }
-
-/** Lanes that reach the house: runs of glass across the top of the 12-foot, as x positions. */
-export function lanesIntoHouse(glass, y = -2) {
-  const lanes = [];
-  let start = null;
-  for (let c = 0; c <= GLASS_COLUMNS; c++) {
-    const x = X0 + (c + 0.5) * CELL;
-    const on = c < GLASS_COLUMNS && glassAt(glass, x, y) > 0.35;
-    if (on && start === null) start = x;
-    if (!on && start !== null) {
-      lanes.push((start + x - CELL) / 2);
-      start = null;
-    }
-  }
-  return lanes;
-}

@@ -206,6 +206,42 @@ export function drawRun(ctx, camera, rally) {
   }
 }
 
+/** After contact: a trail from where each struck stone lay to where it went. */
+export function drawKnocks(ctx, camera, rally) {
+  const { run, before, match, club, stone } = rally;
+  if (!run?.knocks || !before) return;
+  const gone = [];
+  for (const was of before) {
+    if (was.id === stone.id) continue;
+    const now = match.stones.find((s) => s.id === was.id) ?? run.removed.find((s) => s.id === was.id);
+    if (!now || Math.hypot(now.x - was.x, now.y - was.y) < 0.12) continue;
+    const a = toScreen(camera, was.x, was.y, 0.02);
+    const x = Math.max(-2.3, Math.min(2.3, now.x));
+    const y = Math.min(2.1, now.y);
+    const b = toScreen(camera, x, y, 0.02);
+    const color = css(was.team === YOU ? HOME_CLUB.cap : club.cap);
+    ctx.save();
+    ctx.lineCap = 'round';
+    iceRing(ctx, camera, was.x, was.y, STONE_RADIUS);
+    ctx.setLineDash([5, 6]);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (const [ink, width] of [['rgba(255,255,255,0.85)', 9], [color, 5]]) {
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (!now.live) gone.push([b, color, was.team]);
+  }
+  for (const [b, color, team] of gone) tag(ctx, b.x, b.y, 'OUT', { fill: color, ink: team === YOU ? '#1c1405' : '#fff', size: 15, dy: 0, line: false });
+}
+
 /** The spot on the tee line the thrower aims at: a painted cross, clear of any lettering. */
 export function drawBroomMark(ctx, camera, rally) {
   const p = toScreen(camera, rally.aim.aimX, SHEET.teeY, 0);
