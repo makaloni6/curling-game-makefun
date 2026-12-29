@@ -314,7 +314,8 @@ function advance(dt) {
   snowfall(sparks, dt, [app.camera.now.x, app.camera.now.y]);
   updateSparks(sparks, dt);
   const running = rally?.phase === 'run' && app.page === 'play';
-  followIce(app.sound, { speed: running ? Math.hypot(rally.stone.vx, rally.stone.vy) : rally?.phase === 'slide' ? 1.6 : 0, sweeping: running && rally.run.sweep !== null, glass: running && rally.run.sweep !== null, time: app.time, tune: !rally });
+  const sliding = rally?.phase === 'slide' && app.page === 'play';
+  followIce(app.sound, { speed: running ? Math.hypot(rally.stone.vx, rally.stone.vy) : sliding ? 1.6 : 0, sweeping: running && rally.run.sweep !== null, glass: running && rally.run.sweep !== null, time: app.time, tune: !rally });
 }
 
 const idle = { match: setProblem(PROBLEMS[4]), glass: null };
@@ -355,6 +356,14 @@ function draw(dt) {
 // A laptop waking up can lose the graphics card for a moment. The match is saved, so start over clean.
 rinkCanvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
 rinkCanvas.addEventListener('webglcontextrestored', () => location.reload());
+
+// Look away and the match waits: a hidden tab stops the clock, so stop the stone's rumble with it.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (app.page === 'play') app.page = 'pause';
+    app.sound.ctx?.suspend();
+  } else app.sound.ctx?.resume();
+});
 
 /** Drop to the lighter picture when a slow graphics card cannot keep up, unless `?light=` asked for one. */
 const pace = { slow: 0, locked: query.has('light') };

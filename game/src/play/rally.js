@@ -159,6 +159,8 @@ function release(rally, judged) {
   rally.clock = 0;
   rally.emit('release', judged);
   look(rally);
+  // Kept from the release: how far this stone gets if the brooms work it all the way.
+  rally.run.atBest = rally.run.reach ?? rally.run.now;
 }
 
 /** Where the stone will rest if the brooms lift now, and if they work it all the way. */

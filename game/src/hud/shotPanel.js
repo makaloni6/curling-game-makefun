@@ -3,6 +3,7 @@
 
 import { RIVAL, YOU } from '../rules/match.js';
 import { shotCount } from '../rules/end.js';
+import { inHouse } from '../sheet/geometry.js';
 import { WEIGHT_BANDS, weightName } from '../stones/simulate.js';
 import { write, wrap } from './lettering.js';
 import { INK, bar, css, hotspot, keycap, panel, roundBox, stoneIcon } from './signs.js';
@@ -86,6 +87,23 @@ function weightStrip(ctx, x, y, w, called, thrown) {
   ctx.restore();
 }
 
+/** What the running shot is: the skip's call by name, or a hand-set one named by its weight and reach. */
+function shotOf(rally) {
+  const { run } = rally;
+  const call = rally.thrower === YOU ? rally.calls[rally.picked] : rally.call;
+  if (call) return { name: call.name, family: call.family };
+  if (run.called > 60) return { name: 'YOUR HIT', family: 'HIT' };
+  const { rest } = run.atBest;
+  return inHouse(rest) || rest.y > 0 ? { name: 'YOUR DRAW', family: 'DRAW' } : { name: 'YOUR GUARD', family: 'GUARD' };
+}
+
+/** The band the weight falls in, unless a draw is thrown on less: then say what has to carry it. */
+function weightNote(run, family) {
+  const band = weightName(run.called);
+  if (family !== 'DRAW' || band !== 'GUARD') return band;
+  return !run.base.knocks && inHouse(run.base.rest) ? 'GLASS CARRIES IT' : 'LIGHT: SWEEP IT';
+}
+
 const signed = (v, digits = 1) => `${v >= 0 ? '+' : '–'}${Math.abs(v).toFixed(digits)}`;
 
 function drawRunning(ctx, x, y, rally) {
@@ -95,12 +113,12 @@ function drawRunning(ctx, x, y, rally) {
   panel(ctx, x, y, W, h);
   const side = mine ? HOME_CLUB : club;
   stoneIcon(ctx, x + 34, y + 34, 15, side, mine);
-  const title = mine ? (rally.picked >= 0 && rally.calls[rally.picked] ? rally.calls[rally.picked].name : 'YOUR SHOT') : rally.call.name;
-  write(ctx, title, x + 58, y + 27, 14.5, { color: INK.cream, weight: 'black', fit: W - 74 });
+  const shot = shotOf(rally);
+  write(ctx, shot.name, x + 58, y + 27, 14.5, { color: INK.cream, weight: 'black', fit: W - 74 });
   write(ctx, mine ? 'WICKHAVEN THROWING' : `${club.name} THROWING`, x + 58, y + 45, 8, { color: mine ? INK.amber : css(club.trim), weight: 'bold', fit: W - 74 });
 
   write(ctx, 'WEIGHT', x + 18, y + 74, 9.5, { color: INK.dim, weight: 'bold' });
-  write(ctx, weightName(run.called), x + W - 18, y + 74, 9.5, { color: INK.dim, weight: 'bold', align: 'right' });
+  write(ctx, weightNote(run, shot.family), x + W - 18, y + 74, 9.5, { color: INK.dim, weight: 'bold', align: 'right' });
   write(ctx, 'CALLED', x + 18, y + 94, 8.5, { color: INK.cream, weight: 'bold' });
   write(ctx, Math.round(run.called), x + 72, y + 94, 16, { color: INK.cream, weight: 'black' });
   write(ctx, 'THROWN', x + 138, y + 94, 8.5, { color: INK.amber, weight: 'bold' });
