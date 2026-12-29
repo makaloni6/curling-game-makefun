@@ -1,134 +1,370 @@
-// Boot and the one loop: input is read every frame, the world advances in fixed 1/60 s steps
-// (several in a slow frame, none in a fast one), and the renderer paints what is there. The game
-// moves between four screens: title, play, paused and game over.
-//
-// ?seed=N fixes the falling pattern. ?shot=start|play|end (with &seed=N) stages that scene
-// instead of running the loop, paints it twice and sets window.__shotReady for a screenshot.
-import { BEST_KEY, LIVES, STEP } from './config.js';
-import { createRandom } from './random.js';
-import { createWorld, EVENT_HIT, EVENT_OVER } from './world.js';
-import { ACTION_CONFIRM, ACTION_PAUSE, createInput } from './input.js';
-import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
-import { stageShot } from './shots.js';
+// Glasswake: opens the rink, turns pages, and runs the clock. The rules live in rules/, the ice in
+// sheet/, the stones in stones/, the rival in rival/, a match's turn order in play/rally.js.
 
-/** The longest frame the loop catches up on; a longer stall (a hidden tab) is dropped, not replayed. */
-const MAX_FRAME = 0.25;
+import { copyGlass, createGlass } from './sheet/glass.js';
+import { findRink } from './sheet/rinks.js';
+import { RIVAL, YOU, createMatch, loadMatch, saveMatch, totalScore, winner } from './rules/match.js';
+import { CLUBS, HOME_CLUB, LEVELS, findClub, handOf } from './rival/clubs.js';
+import { createRally, goOn, letGo, mayYouSweep, pickCall, setAim, startSlide, updateRally } from './play/rally.js';
+import { PROBLEMS, setProblem } from './play/problems.js';
+import { listen, takePresses } from './play/controls.js';
+import { keepMatch, keptMatch, loadSeason, saveSeason } from './play/season.js';
+import { VIEWS, cameraTo, createCamera, followStone, toIce, updateCamera } from './view/camera.js';
+import { createCast, poseCast, updateCast } from './view/cast.js';
+import { chipsFromKnock, confetti, createSparks, frostFromBroom, snowfall, updateSparks } from './view/sparks.js';
+import { createStage, drawStage, resizeStage, setRink, setStoneColors } from './view/stage.js';
+import { gaugeBox, HAND_BAR } from './hud/handBar.js';
+import { drawHud } from './hud/hud.js';
+import { paintIceDecal } from './hud/icePaint.js';
+import { buttonAt } from './hud/signs.js';
+import { createSound, followIce, playCheer, playClick, playKnock, playPlates, playRelease, playResult, setMuted, wakeSound } from './sound/rinkSound.js';
 
-const params = new URLSearchParams(window.location.search);
-const shot = params.get('shot');
-const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
-const seed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() * 4294967296);
-
-const canvas = document.getElementById('game');
+const rinkCanvas = document.getElementById('rink');
+const signCanvas = document.getElementById('signs');
+const signs = signCanvas.getContext('2d');
 const status = document.getElementById('status');
-const world = createWorld(createRandom(seed));
-const renderer = createRenderer(canvas);
+const query = new URLSearchParams(location.search);
 
-function readBest() {
-  try {
-    return Number.parseInt(window.localStorage.getItem(BEST_KEY) ?? '0', 10) || 0;
-  } catch {
-    return 0;
+const season = loadSeason();
+const app = {
+  page: 'title', before: 'title', season, rally: null, rink: null, club: null, context: {}, choice: { club: 'rookmoor', rink: 'lantern-quay', ends: season.ends, stonesEach: season.stonesEach, level: season.level },
+  camera: createCamera(), cast: null, sparks: createSparks(), floaters: [], sound: createSound(), controls: listen(signCanvas),
+  time: 0, pixel: 1, above: false, slow: 0, hasKept: Boolean(keptMatch()), dragging: null, random: Math.random,
+};
+app.sound.muted = season.muted;
+
+const stage = createStage(rinkCanvas);
+stage.quality = query.get('light') ?? season.quality;
+
+// ---- opening a rink -------------------------------------------------------------------------
+
+function openRink(rink, club) {
+  if (app.rink !== rink) setRink(stage, rink.look, paintIceDecal(rink.name), 7 + rink.name.length);
+  setStoneColors(stage, [[HOME_CLUB.cap, HOME_CLUB.trim], [club.cap, club.trim]]);
+  app.rink = rink;
+  app.club = club;
+  app.cast = createCast(club);
+}
+
+const say = (text) => {
+  if (status.textContent !== text) status.textContent = text;
+};
+
+function floater(text, x, y, { color = '#fff', size = 22, life = 1.5 } = {}) {
+  app.floaters.push({ text, x, y, color, size, life, age: 0 });
+}
+
+/** Everything the match announces, turned into sound, sparks and memory. */
+function hear(event, detail) {
+  const { sound, sparks, camera } = app;
+  if (event === 'turn') {
+    app.floaters = [];
+    if (!detail.puzzle) {
+      const snapshot = { ...detail.match, stones: detail.match.stones.filter((s) => s !== detail.stone) };
+      keepMatch(JSON.stringify({ match: saveMatch(snapshot), club: app.club.id, rink: app.rink.id, context: app.context, tally: detail.tally }));
+      app.hasKept = true;
+    }
+    say(detail.thrower === YOU ? `Your stone. End ${detail.match.end}.` : `${app.club.name} to throw.`);
+  } else if (event === 'knock') {
+    playKnock(sound, detail.force);
+    chipsFromKnock(sparks, detail.x, detail.y, detail.force);
+    camera.shake = Math.max(camera.shake, Math.min(1.6, detail.force * 0.6));
+    if (detail.force > 0.9) app.slow = 0.32;
+  } else if (event === 'out') {
+    if (detail.why !== 'hog' && detail.stone.y > -6) floater('OUT', Math.max(-2, Math.min(2, detail.stone.x)), Math.min(1.7, detail.stone.y), { size: 20, color: '#ffd9d0' });
+  } else if (event === 'release') playRelease(sound, detail.clean);
+  else if (event === 'pick') playClick(sound);
+  else if (event === 'verdict') {
+    say(`${detail.title}. ${detail.detail}.`);
+    playCheer(sound, detail.removed > 1 || detail.onButton ? 1 : detail.tone === 'good' ? 0.5 : 0.12);
+    stage.cheer = detail.removed > 1 || detail.onButton ? 1 : detail.tone === 'good' ? 0.45 : 0;
+  } else if (event === 'end') {
+    playPlates(sound, detail.count);
+    stage.cheer = detail.count ? 0.8 : 0.1;
+  } else if (event === 'win' || event === 'lose') finishMatch(event === 'win');
+}
+
+function finishMatch(won) {
+  playResult(app.sound, won);
+  stage.cheer = won ? 1 : 0.35;
+  if (won) confetti(app.sparks, 420);
+  if (app.rally.puzzle) {
+    if (won && !season.solved.includes(app.context.problem)) season.solved.push(app.context.problem);
+  } else {
+    season.played++;
+    if (won) season.won++;
+    app.context.litNow = false;
+    if (won && app.context.bonspiel && !season.beaten.includes(app.club.id)) {
+      season.beaten.push(app.club.id);
+      app.context.litNow = true;
+    }
+    app.context.beaten = season.beaten.length;
+    keepMatch(null);
+    app.hasKept = false;
+    const { match } = app.rally;
+    say(`${winner(match) === YOU ? 'You win' : `${app.club.name} win`}, ${totalScore(match, YOU)} to ${totalScore(match, RIVAL)}.`);
+  }
+  saveSeason(season);
+}
+
+function beginMatch({ club, rink, ends, stonesEach, level, context }) {
+  openRink(rink, club);
+  const match = createMatch({ ends, stonesEach, hammer: app.random() < 0.5 ? YOU : RIVAL, ice: rink.ice });
+  app.context = { ...context, clubId: club.id, rinkId: rink.id, ends, stonesEach, level };
+  startRally(match, handOf(club, LEVELS[level]));
+}
+
+function startRally(match, hand, puzzle = null) {
+  app.sparks = createSparks();
+  app.floaters = [];
+  stage.cheer = 0;
+  app.above = false;
+  app.rally = createRally(match, app.club, hand, { emit: hear, puzzle, random: app.random });
+  app.page = 'play';
+  cameraTo(app.camera, VIEWS.aim);
+}
+
+function resumeMatch() {
+  const kept = JSON.parse(keptMatch());
+  openRink(findRink(kept.rink), findClub(kept.club));
+  app.context = kept.context;
+  startRally(loadMatch(kept.match), handOf(app.club, LEVELS[kept.context.level]));
+  app.rally.tally = kept.tally;
+}
+
+function openProblem(index) {
+  openRink(findRink('lantern-quay'), findClub('rookmoor'));
+  app.context = { problem: index };
+  startRally(setProblem(PROBLEMS[index]), handOf(app.club, LEVELS[1]), PROBLEMS[index]);
+}
+
+function restart() {
+  const { context } = app;
+  if (context.problem !== undefined) openProblem(context.problem);
+  else beginMatch({ club: findClub(context.clubId), rink: findRink(context.rinkId), ends: context.ends, stonesEach: context.stonesEach, level: context.level, context: { bonspiel: context.bonspiel } });
+}
+
+function leave() {
+  const { context } = app;
+  app.rally = null;
+  app.page = context.problem !== undefined ? 'problems' : context.bonspiel ? 'bonspiel' : 'title';
+  cameraTo(app.camera, VIEWS.town);
+}
+
+// ---- pages and buttons ----------------------------------------------------------------------
+
+function press(id) {
+  playClick(app.sound);
+  const [verb, ...rest] = id.split('-');
+  const tail = rest.join('-');
+  const { choice, rally } = app;
+  if (id === 'resume') resumeMatch();
+  else if (['bonspiel', 'friendly', 'problems'].includes(id)) app.page = id;
+  else if (id === 'help') {
+    app.before = app.page;
+    app.page = 'help';
+  } else if (id === 'back') {
+    app.page = app.page === 'help' ? app.before : 'title';
+    app.before = 'title';
+  } else if (id === 'mute') {
+    season.muted = !season.muted;
+    setMuted(app.sound, season.muted);
+    saveSeason(season);
+  } else if (id === 'quality') {
+    season.quality = season.quality === 'high' ? 'low' : 'high';
+    stage.quality = season.quality;
+    saveSeason(season);
+  } else if (id === 'start-friendly') {
+    Object.assign(season, { ends: choice.ends, stonesEach: choice.stonesEach, level: choice.level });
+    saveSeason(season);
+    beginMatch({ club: findClub(choice.club), rink: findRink(choice.rink), ends: choice.ends, stonesEach: choice.stonesEach, level: choice.level, context: {} });
+  } else if (verb === 'club') {
+    choice.club = tail;
+    choice.rink = findClub(tail).rink;
+  } else if (verb === 'rink') choice.rink = tail;
+  else if (verb === 'length') [choice.ends, choice.stonesEach] = rest.map(Number);
+  else if (verb === 'level') choice.level = Number(tail);
+  else if (verb === 'play') {
+    const club = CLUBS.find((c) => c.id === tail);
+    beginMatch({ club, rink: findRink(club.rink), ends: 4, stonesEach: 8, level: 1, context: { bonspiel: true } });
+  } else if (verb === 'problem') openProblem(Number(tail));
+  else if (id === 'pause') app.page = 'pause';
+  else if (id === 'unpause') app.page = 'play';
+  else if (id === 'restart') restart();
+  else if (id === 'leave') leave();
+  else if (id === 'camera') app.above = !app.above;
+  else if (id === 'next-end') goOn(rally);
+  else if (verb === 'call') pickCall(rally, Number(tail));
+  else if (id === 'curl-left') setAim(rally, { handle: -1 });
+  else if (id === 'curl-right') setAim(rally, { handle: 1 });
+  else if (id === 'throw') startSlide(rally);
+}
+
+function pressKey(code) {
+  const { rally, page } = app;
+  if (code === 'KeyM') press('mute');
+  else if (page === 'help') press('back');
+  else if (page === 'pause' && (code === 'KeyP' || code === 'Escape')) app.page = 'play';
+  else if (page !== 'play') {
+    if (code === 'Escape' && page !== 'title') app.page = 'title';
+    if (page === 'title' && code === 'Enter') press(app.hasKept ? 'resume' : 'bonspiel');
+  } else if (code === 'KeyP' || code === 'Escape') app.page = 'pause';
+  else if (code === 'KeyC') app.above = !app.above;
+  else if (code === 'KeyR' && (rally.phase === 'final' || rally.phase === 'puzzleEnd')) restart();
+  else if (code === 'Space' || code === 'Enter') {
+    if (rally.phase === 'aim') startSlide(rally);
+    else if (rally.phase === 'slide') letGo(rally);
+    else if (rally.phase === 'endcard') goOn(rally);
+  } else if (rally.phase === 'aim') {
+    if (code === 'KeyQ') setAim(rally, { handle: -1 });
+    if (code === 'KeyE') setAim(rally, { handle: 1 });
+    if (/^Digit[123]$/.test(code)) pickCall(rally, Number(code[5]) - 1);
   }
 }
 
-function saveBest(value) {
-  try {
-    window.localStorage.setItem(BEST_KEY, String(value));
-  } catch {
-    // Storage can be off (private windows): the best score then lasts this visit only.
+// ---- hands on the stone ---------------------------------------------------------------------
+
+function holdAim(dt) {
+  const { rally, controls } = app;
+  const { keys, mouse } = controls;
+  const fine = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 0.25 : 1;
+  const { aim } = rally;
+  const up = keys.has('KeyW') || keys.has('ArrowUp');
+  const down = keys.has('KeyS') || keys.has('ArrowDown');
+  const left = keys.has('KeyA') || keys.has('ArrowLeft');
+  const right = keys.has('KeyD') || keys.has('ArrowRight');
+  if (up !== down) setAim(rally, { weight: aim.weight + (up ? 1 : -1) * dt * 16 * fine });
+  if (left !== right) setAim(rally, { aimX: aim.aimX + (right ? 1 : -1) * dt * 0.75 * fine });
+  if (!mouse.down) app.dragging = null;
+  if (app.dragging === 'gauge') {
+    const box = gaugeBox(app.vw / 2, app.vh - HAND_BAR.height - 34);
+    setAim(rally, { weight: ((mouse.x / app.pixel - box.x) / box.w) * 100 });
+  } else if (app.dragging === 'ice') {
+    const spot = toIce(app.camera, mouse.x, mouse.y);
+    if (spot) setAim(rally, { aimX: spot.x });
   }
 }
 
-function runShot(name) {
-  const scene = stageShot(name, world);
-  let painted = 0;
-  function paint() {
-    renderer.draw(world.state, scene.screen, scene.best);
-    painted += 1;
-    if (painted < 2) requestAnimationFrame(paint);
-    else window.__shotReady = true;
-  }
-  requestAnimationFrame(paint);
+/** -1, 0, 1 or null from the keys, or from where the held mouse sits beside the stone. */
+function sweepAsked() {
+  const { controls, rally } = app;
+  const { keys, mouse } = controls;
+  if (!mayYouSweep(rally)) return null;
+  const left = keys.has('KeyA') || keys.has('ArrowLeft');
+  const right = keys.has('KeyD') || keys.has('ArrowRight');
+  if (left !== right) return left ? -1 : 1;
+  if (keys.has('Space')) return 0;
+  if (!mouse.down) return null;
+  const over = buttonAt(mouse.x / app.pixel, mouse.y / app.pixel);
+  if (over?.startsWith('sweep-')) return { 'sweep-left': -1, 'sweep-across': 0, 'sweep-right': 1 }[over];
+  if (over) return null;
+  const spot = toIce(app.camera, mouse.x, mouse.y);
+  const off = spot ? spot.x - rally.stone.x : 0;
+  return Math.abs(off) < 0.3 ? 0 : Math.sign(off);
 }
 
-function runGame() {
-  const input = createInput(canvas);
-  let screen = SCREEN_TITLE;
-  let best = readBest();
-  let accumulator = 0;
-  let last = performance.now();
-
-  // Screen readers (and anyone watching the page's text) hear the screen changes and each hit.
-  function announce(message) {
-    status.textContent = message;
-  }
-
-  function startGame() {
-    world.reset();
-    accumulator = 0;
-    screen = SCREEN_PLAY;
-    announce(`Playing. ${LIVES} lives.`);
-  }
-
-  function endGame() {
-    screen = SCREEN_OVER;
-    if (world.state.score > best) {
-      best = world.state.score;
-      saveBest(best);
-    }
-    announce(`Game over. Score ${world.state.score}. Best ${best}.`);
-  }
-
-  function handleActions() {
-    const actions = input.takeActions();
-    if (actions & ACTION_CONFIRM && (screen === SCREEN_TITLE || screen === SCREEN_OVER)) startGame();
-    else if (actions & ACTION_PAUSE && screen === SCREEN_PLAY) {
-      screen = SCREEN_PAUSED;
-      announce('Paused.');
-    } else if (actions & (ACTION_PAUSE | ACTION_CONFIRM) && screen === SCREEN_PAUSED) {
-      screen = SCREEN_PLAY;
-      announce('Playing.');
+function takeInput() {
+  const { controls } = app;
+  const { pressed, clicks, wheel } = takePresses(controls);
+  if (controls.woken) wakeSound(app.sound);
+  for (const code of pressed) pressKey(code);
+  for (const click of clicks) {
+    const id = buttonAt(click.x / app.pixel, click.y / app.pixel);
+    if (id === 'gauge') app.dragging = 'gauge';
+    else if (id && !id.startsWith('sweep-')) press(id);
+    else if (!id && app.page === 'play') {
+      if (app.rally.phase === 'aim') app.dragging = 'ice';
+      else if (app.rally.phase === 'slide') letGo(app.rally);
     }
   }
+  if (wheel && app.page === 'play' && app.rally.phase === 'aim') setAim(app.rally, { weight: app.rally.aim.weight - wheel });
+}
 
-  function step() {
-    if (screen === SCREEN_TITLE) {
-      world.step(STEP, 0, true);
-      return;
-    }
-    const events = world.step(STEP, input.direction(), false);
-    if (events & EVENT_OVER) endGame();
-    else if (events & EVENT_HIT) announce(world.state.lives === 1 ? 'Hit. 1 life left.' : `Hit. ${world.state.lives} lives left.`);
+// ---- the clock ------------------------------------------------------------------------------
+
+function aimCamera() {
+  const { camera, rally } = app;
+  if (!rally) {
+    cameraTo(camera, { ...VIEWS.town, turn: VIEWS.town.turn + Math.sin(app.time * 0.07) * 0.16 });
+    return;
   }
+  const { phase, stone, run } = rally;
+  if (phase === 'final' || phase === 'puzzleEnd') cameraTo(camera, VIEWS.podium);
+  else if (app.above && phase !== 'slide') cameraTo(camera, VIEWS.above);
+  else if (phase === 'slide') cameraTo(camera, { ...VIEWS.hack, y: stone.y + 2.4 });
+  else if (phase === 'run' && !run.knocks && stone.live) followStone(camera, stone);
+  else if (phase === 'run' || phase === 'settle' || phase === 'endcard') cameraTo(camera, VIEWS.house);
+  else cameraTo(camera, VIEWS.aim);
+}
 
-  function frame(now) {
-    requestAnimationFrame(frame);
-    accumulator += Math.min((now - last) / 1000, MAX_FRAME);
-    last = now;
-    handleActions();
-    if (screen === SCREEN_TITLE || screen === SCREEN_PLAY) {
-      while (accumulator >= STEP && (screen === SCREEN_TITLE || screen === SCREEN_PLAY)) {
-        step();
-        accumulator -= STEP;
-      }
-    } else {
-      accumulator = 0;
-    }
-    renderer.draw(world.state, screen, best);
+function advance(dt) {
+  app.time += dt;
+  const { rally, sparks, controls } = app;
+  if (rally && app.page === 'play') {
+    if (rally.phase === 'aim') holdAim(dt);
+    app.slow = Math.max(0, app.slow - dt);
+    const pace = app.slow > 0 ? 0.3 : 1;
+    updateRally(rally, dt * pace, { sweep: rally.phase === 'run' ? sweepAsked() : null, hurry: controls.keys.has('KeyF') });
+    updateCast(app.cast, rally, dt);
+    if (rally.phase === 'run' && rally.run.sweep !== null) frostFromBroom(sparks, rally.stone.x, rally.stone.y + 0.32, rally.run.sweep);
   }
+  stage.cheer *= Math.exp(-dt * (rally?.phase === 'final' ? 0.05 : 0.9));
+  for (const f of app.floaters) f.age += dt;
+  app.floaters = app.floaters.filter((f) => f.age < f.life);
+  aimCamera();
+  snowfall(sparks, dt, [app.camera.now.x, app.camera.now.y]);
+  updateSparks(sparks, dt);
+  const running = rally?.phase === 'run' && app.page === 'play';
+  followIce(app.sound, { speed: running ? Math.hypot(rally.stone.vx, rally.stone.vy) : rally?.phase === 'slide' ? 1.6 : 0, sweeping: running && rally.run.sweep !== null, glass: running && rally.run.sweep !== null, time: app.time, tune: !rally });
+}
 
-  // Leaving the tab pauses a running game rather than letting blocks fall unseen.
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && screen === SCREEN_PLAY) {
-      screen = SCREEN_PAUSED;
-      announce('Paused.');
-    }
-  });
+const idle = { match: setProblem(PROBLEMS[4]), glass: null };
+idle.glass = copyGlass(idle.match.glass ?? createGlass());
 
-  announce('Block Dodger. Press Space or click to start.');
+function fitWindow() {
+  const width = Math.max(320, window.innerWidth);
+  const height = Math.max(240, window.innerHeight);
+  const dense = Math.min(stage.quality === 'high' ? 2 : 1, window.devicePixelRatio || 1);
+  resizeStage(stage, Math.round(width * dense), Math.round(height * dense));
+  const signDense = Math.min(2, window.devicePixelRatio || 1);
+  if (signCanvas.width !== Math.round(width * signDense) || signCanvas.height !== Math.round(height * signDense)) {
+    signCanvas.width = Math.round(width * signDense);
+    signCanvas.height = Math.round(height * signDense);
+  }
+  app.pixel = Math.min(width / 1280, height / 800);
+  app.vw = width / app.pixel;
+  app.vh = height / app.pixel;
+  return { width, height, signDense };
+}
+
+function draw(dt) {
+  const { width, height, signDense } = fitWindow();
+  updateCamera(app.camera, dt, width, height, app.time);
+  const { rally } = app;
+  const match = rally?.match ?? idle.match;
+  drawStage(stage, app.camera, {
+    glass: rally ? match.glass : idle.glass,
+    stones: match.stones.filter((s) => s.live),
+    sparks: app.sparks,
+    pose: rally && rally.phase !== 'final' ? poseCast(app.cast, rally) : () => {},
+  }, app.time);
+  signs.setTransform(app.pixel * signDense, 0, 0, app.pixel * signDense, 0, 0);
+  signs.clearRect(0, 0, app.vw, app.vh);
+  drawHud(signs, app.vw, app.vh, app);
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  takeInput();
+  advance(dt);
+  draw(dt);
   requestAnimationFrame(frame);
 }
 
-if (shot) runShot(shot);
-else runGame();
+openRink(findRink('lantern-quay'), findClub('rookmoor'));
+cameraTo(app.camera, VIEWS.town, { cut: true });
+// A handle for play-testing from the console: the live state and the clock, nothing the game needs.
+window.glasswake = { app, stage, advance, draw, resumeMatch, press };
+requestAnimationFrame(frame);
