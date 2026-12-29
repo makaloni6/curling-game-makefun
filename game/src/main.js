@@ -171,8 +171,9 @@ function press(id) {
     setMuted(app.sound, season.muted);
     saveSeason(season);
   } else if (id === 'quality') {
-    season.quality = season.quality === 'high' ? 'low' : 'high';
+    season.quality = stage.quality === 'high' ? 'low' : 'high';
     stage.quality = season.quality;
+    pace.locked = true;
     saveSeason(season);
   } else if (id === 'start-friendly') {
     Object.assign(season, { ends: choice.ends, stonesEach: choice.stonesEach, level: choice.level });
@@ -353,8 +354,21 @@ function draw(dt) {
   drawHud(signs, app.vw, app.vh, app);
 }
 
+// A laptop waking up can lose the graphics card for a moment. The match is saved, so start over clean.
+rinkCanvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
+rinkCanvas.addEventListener('webglcontextrestored', () => location.reload());
+
+/** Drop to the lighter picture when a slow graphics card cannot keep up, unless `?light=` asked for one. */
+const pace = { slow: 0, locked: query.has('light') };
+function watchPace(seconds) {
+  if (pace.locked || stage.quality !== 'high' || document.hidden) return;
+  pace.slow = Math.max(0, pace.slow + (seconds > 0.038 && seconds < 1 ? 1 : -2));
+  if (pace.slow > 90) stage.quality = season.quality = 'low';
+}
+
 let last = 0;
 function frame(now) {
+  watchPace((now - last) / 1000);
   const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
   last = now;
   takeInput();

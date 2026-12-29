@@ -15,6 +15,7 @@ export const ICE_SPEED = 2.3; // seconds of ice time per second of play
 const HASTE = 3; // how much faster it runs while you hold the hurry key
 const THINK_AT_LEAST = 1.3;
 const CLEAN_HAND = { aim: 0.1, hit: 0.075, weight: 6 };
+const STEADY_HAND = { aim: 0.02, hit: 0.015, weight: 1 }; // a problem is about the choice, not luck
 const LOOSE_HAND = { aim: 0.15, hit: 0.12, weight: 7 };
 
 const freshTally = () => ({ thrown: 0, made: 0, takeouts: 0, laid: 0, ridden: 0, swept: 0, clean: 0, best: 0 });
@@ -47,7 +48,7 @@ function beginTurn(rally) {
   const mine = rally.thrower === YOU;
   // The stone being thrown is already on the match's list, so the skip reads the sheet without it.
   const sheet = { ...match, stones: match.stones.filter((s) => s !== rally.stone) };
-  rally.reading = readTheIce(sheet, rally.thrower, mine ? { random: rally.random, error: CLEAN_HAND } : { random: rally.random, error: rally.hand, style: rally.club.style });
+  rally.reading = readTheIce(sheet, rally.thrower, mine ? { random: rally.random, error: rally.puzzle ? STEADY_HAND : CLEAN_HAND } : { random: rally.random, error: rally.hand, style: rally.club.style });
   rally.preview = null;
   rally.emit('turn', rally);
 }
@@ -135,7 +136,8 @@ function release(rally, judged) {
   let shot;
   if (mine) {
     // Even a clean release wanders a little. The brooms are there to finish the shot.
-    shot = noisy(rally.aim, judged.clean ? CLEAN_HAND : LOOSE_HAND, rally.random);
+    const hand = !judged.clean ? LOOSE_HAND : rally.puzzle ? STEADY_HAND : CLEAN_HAND;
+    shot = noisy(rally.aim, hand, rally.random);
     shot.weight += judged.error;
     if (judged.clean) rally.tally[YOU].clean++;
   } else {
@@ -169,7 +171,7 @@ function look(rally) {
     const side = run.sweep ?? 0;
     const reach = [];
     const full = forecastShot(match.stones, match.glass, match.ice, stone, { plan: () => side, trace: reach });
-    run.reach = { path: reach, rest: { ...full.stone }, knocks: full.knocks };
+    run.reach = { path: reach, rest: { ...full.stone }, knocks: full.knocks, lies: shotCount(full.stones) };
   } else run.reach = null;
   if (!run.knocks) {
     run.carry = run.now.rest.y - run.base.rest.y;
@@ -274,6 +276,7 @@ function settle(rally) {
     ? `The first ${match.stonesEach >= 8 ? 'five' : 'three'} stones may not remove a guard`
     : lies.team === null ? 'Nobody in the house' : `${lies.team === YOU ? 'You lie' : `${rally.club.name} lie`} ${lies.count}`;
   rally.verdict = { title, detail, tone, team: thrower, removed, onButton: best && distanceToButton(stone) < 0.36 };
+  run.sweep = null;
   rally.phase = 'settle';
   rally.clock = 0;
   rally.emit('verdict', rally.verdict);

@@ -25,7 +25,7 @@ export const CLUBS = [
   },
   {
     id: 'rookmoor', name: 'ROOKMOOR', skip: 'Isbel Crane', nature: 'Rides whatever lane you leave', words: 'Lovely lane. Is it taken?',
-    cap: 0xcf2f2b, trim: 0xffece6, hat: 0x2a2430, rink: 'lantern-quay', style: { hit: 1.05, guard: 1.05, draw: 1.1 }, hand: { aim: 0.1, hit: 0.15, weight: 2.6 }, brooms: 0.8,
+    cap: 0xcf2f2b, trim: 0xffece6, hat: 0x2a2430, rink: 'lantern-quay', style: { hit: 1.05, guard: 1.05, draw: 1.1 }, hand: { aim: 0.1, hit: 0.15, weight: 2.6 }, brooms: 0.85, lean: 5,
   },
   {
     id: 'coopersgate', name: 'COOPERSGATE', skip: 'Bram Oakes', nature: 'Doubles and big weight', words: 'Two for one, as usual.',

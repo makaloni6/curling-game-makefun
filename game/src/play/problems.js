@@ -24,7 +24,7 @@ export const PROBLEMS = [
     lanes: [[1, 34, -1.19, 1, -19.9, -3.2], [1, 44, 0.91, -1, -22.9, -10.6]],
   },
   {
-    name: 'Past the Corner', need: 3, hint: 'The gap is on the left. Keep yours in the rings.',
+    name: 'Past the Corner', need: 2, hint: 'The gap is on the left. Keep yours in the rings.',
     stones: [[1, -0.76, -2.05], [0, 0.81, -2.56], [0, -0.86, -0.62], [0, -0.47, 0.38], [1, -0.4, -0.08]],
     lanes: [[0, 41, -0.73, 1, -14.8, -8.3]],
   },

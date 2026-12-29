@@ -71,7 +71,7 @@ function drawPlay(ctx, vw, vh, app) {
   drawShotPanel(ctx, EDGE, bottom + 18, rally);
   drawIcePanel(ctx, vw - ICE_PANEL_WIDTH - EDGE, bottom + 18, rally, rink.look);
   drawHandBar(ctx, cx, vh - HAND_BAR.height - 34, rally);
-  write(ctx, RULE, cx, vh - 16, 12.5, { color: INK.glass, weight: 'black', align: 'center', outline: INK.deep, outlineWidth: 4 });
+  write(ctx, RULE, cx, vh - 17, 15.5, { color: INK.glass, weight: 'black', align: 'center', outline: INK.deep, outlineWidth: 4 });
   if (phase === 'settle') verdictWords(ctx, cx, bottom + 44, rally);
   button(ctx, 'pause', EDGE, vh - 48, 84, 36, 'PAUSE', { size: 10, quiet: true });
   button(ctx, 'mute', EDGE + 92, vh - 48, 84, 36, season.muted ? 'SOUND OFF' : 'SOUND ON', { size: 8.5, quiet: true });

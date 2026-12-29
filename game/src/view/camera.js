@@ -21,15 +21,17 @@ export function cameraTo(camera, view, { cut = false } = {}) {
   if (cut) camera.now = { ...view };
 }
 
-/** Ride along with a stone, easing into the house view as it arrives. */
+const smooth = (v) => Math.max(0, Math.min(1, v)) ** 2 * (3 - 2 * Math.max(0, Math.min(1, v)));
+
+/** Ride along with a stone, stand back so it shares the frame with the rings, then close in. */
 export function followStone(camera, stone) {
-  const arrive = Math.max(0, Math.min(1, (stone.y + 15) / 11));
-  const ease = arrive * arrive * (3 - 2 * arrive);
-  const h = VIEWS.house;
-  // Stand back in the middle of the approach so the stone and the rings share the frame.
+  const near = smooth((stone.y + 15) / 7);
+  const home = smooth((stone.y + 3.6) / 2.6);
+  const { aim, house } = VIEWS;
+  const mix = (ride, wide, close) => (ride * (1 - near) + wide * near) * (1 - home) + close * home;
   camera.want = {
-    x: stone.x * 0.35 * (1 - ease), y: Math.min(h.y, stone.y + 2.6 + ease * 0.8), z: 0,
-    pitch: 0.8 * (1 - ease) + h.pitch * ease, distance: 11.4 + Math.sin(ease * Math.PI) * 3.2, turn: 0, fov: h.fov,
+    x: stone.x * 0.35 * (1 - near), y: Math.min(aim.y, stone.y + 2.6 + near * 0.45) * (1 - home) + house.y * home, z: 0,
+    pitch: mix(0.8, aim.pitch, house.pitch), distance: mix(11.4, aim.distance, house.distance), turn: 0, fov: house.fov,
   };
 }
 

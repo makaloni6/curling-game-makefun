@@ -136,6 +136,30 @@ export function drawAim(ctx, camera, rally, time) {
   }
 }
 
+/** Your third future: where the stone goes if the brooms keep working all the way. */
+function drawReach(ctx, camera, rally) {
+  const { run, stone, thrower } = rally;
+  const { reach, now } = run;
+  if (!reach || thrower !== YOU) return;
+  const further = Math.hypot(reach.rest.x - now.rest.x, reach.rest.y - now.rest.y);
+  if (further < 0.35 && Boolean(reach.knocks) === Boolean(now.knocks)) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+  icePath(ctx, camera, [stone.x, stone.y, ...reach.path], stone.y - 0.01);
+  ctx.setLineDash([12, 9]);
+  ctx.strokeStyle = 'rgba(6,40,60,0.75)';
+  ctx.lineWidth = 7;
+  ctx.stroke();
+  ctx.strokeStyle = INK.glass;
+  ctx.lineWidth = 3.6;
+  ctx.stroke();
+  ctx.restore();
+  const spot = reach.knocks ? reach.path.slice(-2) : [reach.rest.x, reach.rest.y];
+  if (spot.length < 2 || (!reach.rest.live && !reach.knocks)) return;
+  const end = reach.knocks ? 'HITS' : reach.lies.team === thrower ? `LIES ${reach.lies.count}` : inHouse(reach.rest) ? 'IN THE HOUSE' : 'SHORT';
+  ghostStone(ctx, camera, spot[0], spot[1], INK.glass, `KEEP SWEEPING: ${end}`, { fill: INK.glass, ink: '#06222a', size: 16, dx: spot[0] > 0.6 ? 165 : -165, dy: -42 });
+}
+
 export function drawRun(ctx, camera, rally) {
   const { run, stone, thrower, club } = rally;
   if (!run || run.knocks || !stone.live) return;
@@ -167,24 +191,37 @@ export function drawRun(ctx, camera, rally) {
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.restore();
+  drawReach(ctx, camera, rally);
   if (apart && (run.base.rest.live || run.base.knocks)) {
     const words = run.base.knocks ? 'UNSWEPT: HITS' : inHouse(run.base.rest) ? 'UNSWEPT' : run.base.rest.y < SHEET.hogY ? 'UNSWEPT: HOGGED' : 'UNSWEPT: SHORT';
     const left = run.base.rest.x < run.now.rest.x;
     const spot = run.base.path.length ? run.base.path.slice(-2) : [run.base.rest.x, run.base.rest.y];
-    ghostStone(ctx, camera, spot[0], spot[1], '#d02c3c', words, { fill: '#b3202f', ink: '#fff', size: 11, dx: left ? -86 : 86, dy: 24 });
+    ghostStone(ctx, camera, spot[0], spot[1], '#d02c3c', words, { fill: '#b3202f', ink: '#fff', size: 15, dx: left ? -118 : 118, dy: 26 });
   }
   if (run.now.rest.live && !run.now.knocks) {
     const right = run.now.rest.x >= run.base.rest.x;
     const lies = run.now.lies;
-    const words = lies.team === null ? 'RESTS HERE' : lies.team === thrower ? `LIES ${lies.count}` : 'RESTS HERE';
-    ghostStone(ctx, camera, run.now.rest.x, run.now.rest.y, css(side.cap), run.sweptFor > 0.3 ? words : null, { fill: css(side.cap), ink: thrower === YOU ? '#1c1405' : '#fff', size: 13, dx: right ? 78 : -78, dy: -30 });
+    const words = lies.team === thrower ? `LIFT NOW: LIES ${lies.count}` : 'LIFT NOW';
+    ghostStone(ctx, camera, run.now.rest.x, run.now.rest.y, css(side.cap), run.sweep !== null ? words : null, { fill: css(side.cap), ink: thrower === YOU ? '#1c1405' : '#fff', size: 13, dx: right ? 78 : -78, dy: -30 });
   }
 }
 
-/** Where the skip's broom stands on the tee line, as a mark the thrower can read. */
+/** The spot on the tee line the thrower aims at: a painted cross, clear of any lettering. */
 export function drawBroomMark(ctx, camera, rally) {
-  const p = toScreen(camera, rally.aim.aimX, SHEET.teeY + 0.02, 0);
-  tag(ctx, p.x, p.y, rally.aim.handle > 0 ? 'BROOM →' : '← BROOM', { size: 9.5, dy: 24, dx: 0, line: false, fill: '#1f3a6b' });
+  const p = toScreen(camera, rally.aim.aimX, SHEET.teeY, 0);
+  for (const [color, width] of [['#0d1a38', 7], ['#fff4d9', 3]]) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(p.x - 11, p.y);
+    ctx.lineTo(p.x + 11, p.y);
+    ctx.moveTo(p.x, p.y - 9);
+    ctx.lineTo(p.x, p.y + 9);
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 /** Numbers on the stones that score, for the end card. */

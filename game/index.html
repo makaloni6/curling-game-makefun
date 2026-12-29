@@ -8,6 +8,7 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0a1236; }
   canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; user-select: none; }
+  #trouble { position: fixed; inset: 0; margin: auto; width: min(34rem, 86vw); height: fit-content; padding: 1.6rem 2rem; border: 2px solid #fff4d9; border-radius: 12px; background: #0d1a38; color: #fff4d9; font: 1.05rem/1.55 system-ui, sans-serif; }
   #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>
 </head>
@@ -15,6 +16,19 @@
 <canvas id="rink" aria-hidden="true"></canvas>
 <canvas id="signs" tabindex="0" aria-label="Glasswake, a curling game. Click the ice to aim, W and S for weight, Q and E for curl, Space to throw and to sweep."></canvas>
 <p id="status" role="status" aria-live="polite"></p>
-<script type="module" src="./src/main.js"></script>
+<div id="trouble" role="alert" hidden></div>
+<script>
+  // If the rink cannot open, say why in words a player can act on.
+  function rinkTrouble(words) {
+    const box = document.getElementById('trouble');
+    box.textContent = words;
+    box.hidden = false;
+  }
+  window.addEventListener('error', (e) => {
+    if (!window.glasswake) rinkTrouble((e.error && e.error.message) || 'The rink could not open.');
+  });
+</script>
+<script type="module" src="./src/main.js" onerror="rinkTrouble('A browser will not load the game straight from a folder. In the game\'s repository run: node serve.ts, then open http://localhost:8080')"></script>
+<noscript>Glasswake needs JavaScript to draw its ice.</noscript>
 </body>
 </html>
