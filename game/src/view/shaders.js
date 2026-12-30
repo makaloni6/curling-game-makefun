@@ -133,10 +133,12 @@ void main() {
   vec3 light = uSkyColor * 0.92 + uSunColor * uSunDir.z * reach + lampLight(vPos, vec3(0, 0, 1)) * 0.8;
   c *= light;
   c = mix(c, soft, 0.07 + fres * 0.35);
-  vec3 wet = c * vec3(0.10, 0.44, 0.58) + vec3(0.0, 0.05, 0.08);
-  vec3 glass = mix(wet, keen, 0.30 + fres * 0.4) + keen * keen * 0.9 * uShine;
-  float comb = 0.5 + 0.5 * sin(p.x * 150.0 + noise(p * vec2(5.0, 1.4)) * 5.0);
-  glass += vec3(0.03, 0.10, 0.11) * comb * 0.6;
+  vec3 wet = c * vec3(0.16, 0.56, 0.70) + vec3(0.0, 0.07, 0.10);
+  vec3 glass = mix(wet, keen, 0.36 + fres * 0.4) + keen * keen * 0.9 * uShine;
+  // Window light: slanted sheens that slide over the glass as the eye moves, a broad one and a thin one.
+  float slant = fract((p.y + p.x * 0.9 - uEye.y * 0.55) / 1.7);
+  float sheen = smoothstep(0.0, 0.03, slant) * (1.0 - smoothstep(0.19, 0.22, slant)) + 0.75 * smoothstep(0.27, 0.29, slant) * (1.0 - smoothstep(0.33, 0.35, slant));
+  glass += (vec3(0.20, 0.32, 0.34) + light * 0.16) * sheen;
   c = mix(c, glass, on * 0.9);
   c = mix(c, rimColor, rim * 0.95);
   c += vec3(0.10, 0.20, 0.22) * smoothstep(0.62, 0.8, polish) * (1.0 - smoothstep(0.8, 0.96, polish));

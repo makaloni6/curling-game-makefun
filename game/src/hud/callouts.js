@@ -3,7 +3,6 @@
 
 import { SHEET, STONE_RADIUS, inHouse } from '../sheet/geometry.js';
 import { RIVAL, YOU } from '../rules/match.js';
-import { fateWithout } from '../play/borrowed.js';
 import { HOME_CLUB } from '../rival/clubs.js';
 import { toScreen } from '../view/camera.js';
 import { measure, write } from './lettering.js';
@@ -63,7 +62,7 @@ export function tag(ctx, x, y, text, { fill = INK.navy, ink = INK.cream, size = 
   ctx.restore();
 }
 
-function ghostStone(ctx, camera, x, y, color, label, options) {
+export function ghostStone(ctx, camera, x, y, color, label, options) {
   const p = toScreen(camera, x, y, 0.02);
   ctx.save();
   iceRing(ctx, camera, x, y, STONE_RADIUS);
@@ -205,41 +204,6 @@ export function drawRun(ctx, camera, rally) {
     const words = lies.team === thrower ? `LIFT NOW: LIES ${lies.count}` : 'LIFT NOW';
     ghostStone(ctx, camera, run.now.rest.x, run.now.rest.y, css(side.cap), run.sweep !== null ? words : null, { fill: css(side.cap), ink: thrower === YOU ? '#1c1405' : '#fff', size: 13, dx: right ? 78 : -78, dy: -30 });
   }
-}
-
-/** What the other side's glass is worth to this stone: where it would have died without the loan. */
-export function drawLoan(ctx, camera, rally) {
-  const { run, stone, club, thrower, phase } = rally;
-  const { loan } = run;
-  if (!loan || run.knocks || !stone.live || (phase === 'settle' && !rally.verdict?.loan)) return;
-  const theirs = thrower === RIVAL;
-  const ink = theirs ? '#ff5a4a' : INK.good;
-  const { rest } = loan;
-  ctx.save();
-  ctx.lineCap = 'round';
-  if (phase === 'settle') {
-    // The stretch it would never have travelled, drawn as one bold arrow of metres.
-    const a = toScreen(camera, rest.x, rest.y, 0.02);
-    const b = toScreen(camera, stone.x, stone.y, 0.02);
-    const angle = Math.atan2(b.y - a.y, b.x - a.x);
-    const tip = { x: b.x - Math.cos(angle) * STONE_RADIUS * b.scale * 1.25, y: b.y - Math.sin(angle) * STONE_RADIUS * b.scale * 1.25 };
-    for (const [color, width] of [[INK.deep, 15], [ink, 9]]) {
-      ctx.strokeStyle = color;
-      ctx.fillStyle = color;
-      ctx.lineWidth = width;
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(tip.x - Math.cos(angle) * 14, tip.y - Math.sin(angle) * 14);
-      ctx.stroke();
-      ctx.beginPath();
-      for (const turn of [0, 2.45, -2.45]) ctx.lineTo(tip.x - Math.cos(angle) * 6 + Math.cos(angle + turn) * (width + 7), tip.y - Math.sin(angle) * 6 + Math.sin(angle + turn) * (width + 7));
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-    tag(ctx, (a.x + tip.x) / 2, (a.y + tip.y) / 2, `+${loan.metres.toFixed(1)} M ON ${theirs ? 'YOUR' : `${club.name}'S`} GLASS`, { fill: ink, ink: theirs ? '#fff' : '#06222a', size: 19, dx: a.x < camera.width / 2 ? 170 : -170, dy: 0 });
-  } else ctx.restore();
-  ghostStone(ctx, camera, rest.x, rest.y, ink, `WITHOUT ${theirs ? 'YOUR' : 'THEIR'} GLASS: ${fateWithout(loan)}`, { fill: INK.cream, ink: '#8a1f12', size: 15, dx: rest.x > 0 ? 150 : -150, dy: 30 });
 }
 
 /** After contact: a trail from where each struck stone lay to where it went. */

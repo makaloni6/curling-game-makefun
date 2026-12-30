@@ -1,30 +1,45 @@
-// The price of the rule: glass you make carries their stones too. At release this throws the same
-// stone down a sheet without the other side's lanes, so the game can show what the loan was worth.
+// What glass is worth to a stone. The same stone is thrown again on plain ice, and on a sheet the
+// other side never swept, so the game can say in metres how far the glass carries it and whose it was.
 
 import { SHEET, inHouse } from '../sheet/geometry.js';
-import { glassWithout } from '../sheet/glass.js';
+import { createGlass, glassAt, glassOwner, glassWithout } from '../sheet/glass.js';
 import { forecastShot } from '../stones/simulate.js';
 
-const WORTH_SAYING = 0.6; // metres
+const WORTH_SAYING = 1; // metres
+const PLAIN = createGlass(); // never swept
+const LINGER = 24; // steps the slide is still called after the stone leaves the glass
+
+/** Where this stone would stop with no glass anywhere, or null if it hits something first. */
+export function restOnPlainIce(match, stone) {
+  const plain = forecastShot(match.stones, PLAIN, match.ice, stone);
+  return plain.knocks ? null : { ...plain.stone };
+}
+
+/** Metres the glass adds to a shot that would have stopped at `plain`. */
+export const metresGained = (rest, plain) => (plain ? Math.max(0, rest.y - plain.y) : 0);
+
+/** Follow a running stone on and off the glass: whose lane it slides on, and since which step. */
+export function followSlide(run, match, stone) {
+  const owner = glassAt(match.glass, stone.x, stone.y) > 0.35 ? glassOwner(match.glass, stone.x, stone.y) : null;
+  const { slide } = run;
+  if (owner !== null) run.slide = slide && slide.owner === owner ? { ...slide, last: run.steps } : { owner, since: run.steps, last: run.steps };
+  else if (slide && run.steps - slide.last > LINGER) run.slide = null;
+}
 
 /** Compare a released stone's unswept rest with the rest it would find had the lender never swept. */
 export function measureLoan(match, stone, unswept) {
   const lender = 1 - stone.team;
-  const path = [];
-  const bare = forecastShot(match.stones, glassWithout(match.glass, lender), match.ice, stone, { trace: path });
-  const end = path.slice(-2);
-  const rest = bare.knocks ? { x: end[0], y: end[1], live: true } : { ...bare.stone };
-  const metres = Math.hypot(unswept.rest.x - rest.x, unswept.rest.y - rest.y);
+  const bare = forecastShot(match.stones, glassWithout(match.glass, lender), match.ice, stone);
+  const rest = { ...bare.stone };
+  const metres = unswept.rest.y - rest.y;
   if (unswept.knocks || bare.knocks || metres < WORTH_SAYING) return null;
-  return { lender, path, rest, metres, farther: unswept.rest.y - rest.y };
+  return { lender, rest, metres };
 }
 
 /** What would have become of the stone without the loan. */
-export function fateWithout(loan) {
-  const { rest } = loan;
+export function fateWithout({ rest }) {
   if (rest.y < SHEET.hogY) return 'HOGGED';
-  if (!rest.live) return 'THROUGH';
-  return inHouse(rest) ? 'ELSEWHERE' : 'SHORT';
+  return rest.live && inHouse(rest) ? 'STOPS HERE' : 'SHORT';
 }
 
 /** Did the borrowed glass make this shot: a stone in the rings that would have missed them? */

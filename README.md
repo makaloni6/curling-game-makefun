@@ -13,6 +13,11 @@ and it does so for whoever throws next. Every sweep saves your stone and builds 
 
 ![A stone being swept into the house](screenshots/1-cover.jpg)
 
+The price comes with their next stone. The game throws it again on ice you never swept, and shows in
+metres what your glass gave away.
+
+![The rival's stone rides your lane to the button](screenshots/2-they-rode-your-glass.jpg)
+
 ## Play
 
 ```sh

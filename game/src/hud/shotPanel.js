@@ -128,11 +128,16 @@ function drawRunning(ctx, x, y, rally) {
   ctx.fillStyle = 'rgba(95,227,242,0.13)';
   roundBox(ctx, x + 12, y + 150, W - 24, 130, 8);
   ctx.fill();
-  write(ctx, run.knocks ? (rally.phase === 'settle' ? 'THE HIT' : 'STONES MOVING') : run.sweep !== null ? 'SWEEPING!' : run.sweptFor > 0.2 ? 'THE BROOMS HAVE' : 'SWEEP TO MAKE GLASS', x + W / 2, y + 169, 11.5, { color: INK.glass, weight: 'black', align: 'center', fit: W - 44 });
+  const lent = run.loan && !run.knocks && (run.sweptFor < 0.2 || rally.phase === 'settle');
+  write(ctx, lent ? (mine ? 'THEIR GLASS GIVES YOU' : 'YOUR GLASS GIVES THEM') : run.knocks ? (rally.phase === 'settle' ? 'THE HIT' : 'STONES MOVING') : run.sweep !== null ? 'SWEEPING!' : run.sweptFor > 0.2 ? 'THE BROOMS HAVE' : 'SWEEP TO MAKE GLASS', x + W / 2, y + 169, 11.5, { color: INK.glass, weight: 'black', align: 'center', fit: W - 44 });
   if (run.knocks) {
     write(ctx, run.removed.length > 2 ? 'TRIPLE!' : run.removed.length > 1 ? 'DOUBLE!' : run.removed.length ? 'TAKEN OUT' : 'CONTACT', x + W / 2, y + 205, 24, { color: INK.amber, weight: 'black', align: 'center', fit: W - 40 });
     write(ctx, `Hit at ${run.firstKnock.force.toFixed(1)} m/s`, x + W / 2, y + 236, 11, { color: INK.cream, align: 'center' });
     write(ctx, `${run.removed.length} off the sheet`, x + W / 2, y + 260, 11, { color: INK.dim, align: 'center' });
+  } else if (lent) {
+    write(ctx, `+${run.loan.metres.toFixed(1)} M`, x + W / 2, y + 206, 32, { color: mine ? INK.good : '#ff8a7a', weight: 'black', align: 'center' });
+    write(ctx, 'FARTHER', x + W / 2, y + 243, 12.5, { color: '#fff', weight: 'black', align: 'center', fit: W - 44 });
+    write(ctx, mine ? 'their sweeping, your shot' : 'your sweeping, their shot', x + W / 2, y + 267, 9, { color: INK.dim, align: 'center' });
   } else if (run.base.knocks && !run.now.knocks && run.sweptFor > 0.2) {
     write(ctx, 'CLEARED IT', x + W / 2, y + 208, 27, { color: '#fff', weight: 'black', align: 'center', fit: W - 40 });
     write(ctx, 'Unswept, it hits a stone', x + W / 2, y + 245, 10.5, { color: INK.glass, weight: 'bold', align: 'center' });
@@ -140,10 +145,6 @@ function drawRunning(ctx, x, y, rally) {
     write(ctx, `${Math.abs(run.held).toFixed(1)} M`, x + W / 2, y + 208, 32, { color: '#fff', weight: 'black', align: 'center' });
     write(ctx, run.held * run.handle > 0 ? 'MORE BEND' : 'HELD STRAIGHTER', x + W / 2, y + 243, 11.5, { color: INK.glass, weight: 'bold', align: 'center' });
     write(ctx, 'than the same stone unswept', x + W / 2, y + 268, 8.4, { color: INK.dim, align: 'center' });
-  } else if (run.loan && (run.sweptFor < 0.2 || rally.phase === 'settle')) {
-    write(ctx, `+${run.loan.metres.toFixed(1)} M`, x + W / 2, y + 206, 32, { color: mine ? INK.good : '#ff8a7a', weight: 'black', align: 'center' });
-    write(ctx, `ON ${mine ? `${club.name}'S` : 'YOUR'} GLASS`, x + W / 2, y + 243, 12.5, { color: '#fff', weight: 'black', align: 'center', fit: W - 44 });
-    write(ctx, mine ? 'their sweeping, your shot' : 'your sweeping, their shot', x + W / 2, y + 267, 9, { color: INK.dim, align: 'center' });
   } else {
     const held = Math.abs(run.held);
     write(ctx, `${signed(run.carry)} M`, x + 22, y + 203, 24, { color: '#fff', weight: 'black' });

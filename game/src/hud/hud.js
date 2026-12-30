@@ -2,7 +2,8 @@
 
 import { YOU, isLastStone } from '../rules/match.js';
 import { situation } from '../play/rally.js';
-import { drawAim, drawBroomMark, drawCounting, drawFloaters, drawKnocks, drawLoan, drawRun } from './callouts.js';
+import { drawAim, drawBroomMark, drawCounting, drawFloaters, drawKnocks, drawRun } from './callouts.js';
+import { drawGlassAhead, drawLoan, drawSlide } from './glassWords.js';
 import { HAND_BAR, drawHandBar } from './handBar.js';
 import { ICE_PANEL_WIDTH, drawIcePanel } from './icePanel.js';
 import { measure, write } from './lettering.js';
@@ -32,7 +33,7 @@ function verdictWords(ctx, cx, y, rally) {
   if (!verdict) return;
   const pop = 1 + Math.max(0, 0.18 - clock) * 2.4;
   const mine = verdict.team === YOU;
-  const color = verdict.tone === 'bad' ? '#ffb0a4' : mine ? '#ffd052' : css(club.trim);
+  const color = verdict.loan && !mine ? '#ff8f7d' : verdict.tone === 'bad' ? '#ffb0a4' : mine ? '#ffd052' : css(club.trim);
   write(ctx, verdict.title, cx, y, 40 * pop, { color, weight: 'black', align: 'center', outline: '#0a1430', outlineWidth: 7, fit: 640 });
   write(ctx, verdict.detail, cx, y + 42, 16, { color: '#fff', weight: 'black', align: 'center', outline: '#0a1430', outlineWidth: 5 });
 }
@@ -43,9 +44,13 @@ function drawPlay(ctx, vw, vh, app) {
   const cx = vw / 2;
   if (phase === 'aim') {
     drawAim(ctx, camera, rally, app.time);
+    drawGlassAhead(ctx, camera, rally);
     drawBroomMark(ctx, camera, rally);
   }
-  if (phase === 'run') drawRun(ctx, camera, rally);
+  if (phase === 'run') {
+    drawRun(ctx, camera, rally);
+    drawSlide(ctx, camera, rally, app.time);
+  }
   if (phase === 'run' || phase === 'settle') {
     drawKnocks(ctx, camera, rally);
     drawLoan(ctx, camera, rally);

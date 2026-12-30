@@ -4,9 +4,10 @@
 import { lookAt, multiply, perspective } from './gl.js';
 
 export const VIEWS = {
-  house: { x: 0, y: -0.95, z: 0, pitch: 1.02, distance: 10.1, turn: 0, fov: 0.6 },
+  house: { x: 0, y: -1.2, z: 0, pitch: 1.03, distance: 11, turn: 0, fov: 0.6 },
+  result: { x: 0, y: -0.55, z: 0, pitch: 1.03, distance: 11.2, turn: 0, fov: 0.6 },
   above: { x: 0, y: -1.5, z: 0, pitch: 1.5, distance: 12.4, turn: 0, fov: 0.6 },
-  aim: { x: 0, y: -1.15, z: 0, pitch: 1.02, distance: 11.3, turn: 0, fov: 0.6 },
+  aim: { x: 0, y: -1.1, z: 0, pitch: 1.03, distance: 11.9, turn: 0, fov: 0.6 },
   hack: { x: 0, y: -34.4, z: 0.3, pitch: 0.42, distance: 7.2, turn: 0, fov: 0.7 },
   town: { x: 0, y: 1.5, z: 1.3, pitch: 0.2, distance: 15.5, turn: 0.32, fov: 0.66 },
   podium: { x: 0, y: 1.9, z: 0.3, pitch: 0.4, distance: 13, turn: 0.24, fov: 0.62 },

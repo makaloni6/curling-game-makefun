@@ -292,7 +292,7 @@ function aimCamera() {
   else if (app.above && phase !== 'slide') cameraTo(camera, VIEWS.above);
   else if (phase === 'slide') cameraTo(camera, { ...VIEWS.hack, y: stone.y + 2.4 });
   else if (phase === 'run' && !run.knocks && stone.live) followStone(camera, stone);
-  else if (phase === 'run' || phase === 'settle' || phase === 'endcard') cameraTo(camera, VIEWS.house);
+  else if (phase === 'run' || phase === 'settle' || phase === 'endcard') cameraTo(camera, rally.verdict?.loan ? VIEWS.house : VIEWS.result);
   else cameraTo(camera, VIEWS.aim);
 }
 

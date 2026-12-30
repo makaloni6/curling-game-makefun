@@ -9,7 +9,7 @@ import { SWEEP_COST, callBrooms } from '../rival/brooms.js';
 import { noisy, readTheIce, threeCalls } from '../rival/skip.js';
 import { BROOM, STEP } from '../stones/slide.js';
 import { advanceStones, copyStones, forecastShot, isMoving, releaseStone } from '../stones/simulate.js';
-import { loanPaid, measureLoan } from './borrowed.js';
+import { followSlide, loanPaid, measureLoan, metresGained, restOnPlainIce } from './borrowed.js';
 import { SLIDE_SECONDS, judgeRelease, slideProgress, slideY } from './release.js';
 
 export const ICE_SPEED = 2.3; // seconds of ice time per second of play
@@ -98,7 +98,8 @@ export function refreshPreview(rally) {
   const ghost = { ...stone };
   releaseStone(ghost, aim);
   const path = [];
-  const result = forecastShot([...match.stones.filter((s) => s !== stone), ghost], match.glass, match.ice, ghost, { trace: path });
+  const sheet = { ...match, stones: [...match.stones.filter((s) => s !== stone), ghost] };
+  const result = forecastShot(sheet.stones, match.glass, match.ice, ghost, { trace: path });
   let on = 0;
   let theirs = 0;
   for (let i = 0; i < path.length; i += 2) {
@@ -107,7 +108,7 @@ export function refreshPreview(rally) {
     if (owner === RIVAL) theirs++;
   }
   const points = Math.max(1, path.length / 2);
-  rally.preview = { path, rest: result.stone, stones: result.stones, knocks: result.knocks, onGlass: on / points, onTheirs: theirs / points, lies: shotCount(result.stones) };
+  rally.preview = { path, rest: result.stone, stones: result.stones, knocks: result.knocks, onGlass: on / points, onTheirs: theirs / points, gain: on && !result.knocks ? metresGained(result.stone, restOnPlainIce(sheet, ghost)) : 0, lies: shotCount(result.stones) };
 }
 
 // ---- the throw ------------------------------------------------------------------------------
@@ -153,8 +154,9 @@ function release(rally, judged) {
   rally.run = {
     called: called.weight, thrown: shot.weight, handle: shot.handle, judged, sweep: null, sweepAsked: null, sweptFor: 0, laidAt: null,
     base: { path, rest: { ...still.stone }, knocks: still.knocks }, now: null, reach: null, track: [stone.x, stone.y], nextLook: 0, nextCall: 0, steps: 0, debt: 0,
-    knocks: 0, removed: [], out: null, ridden: 0, laid: 0, carry: 0, held: 0, firstKnock: null,
+    knocks: 0, removed: [], out: null, ridden: 0, laid: 0, slide: null, plain: null, loan: null, gain: 0, carry: 0, held: 0, firstKnock: null,
   };
+  rally.run.plain = restOnPlainIce(match, stone);
   rally.run.loan = measureLoan(match, stone, rally.run.base);
   rally.tally[rally.thrower].thrown++;
   rally.phase = 'run';
@@ -171,6 +173,7 @@ function look(rally) {
   const path = [];
   const now = forecastShot(match.stones, match.glass, match.ice, stone, { trace: path });
   run.now = { path, rest: { ...now.stone }, knocks: now.knocks, lies: shotCount(now.stones) };
+  run.gain = now.knocks ? 0 : metresGained(now.stone, run.plain);
   if (match.brooms[rally.thrower] > 0.02) {
     const side = run.sweep ?? 0;
     const reach = [];
@@ -232,6 +235,7 @@ function runStep(rally, asked) {
     rally.tally[rally.thrower].ridden += step;
   }
   sweepStep(rally, asked);
+  if (!run.knocks) followSlide(run, match, stone);
   advanceStones(match.stones, match.glass, match.ice, run.sweep, stone, {
     onKnock: (a, b, force, x, y) => {
       if (!run.knocks++) run.firstKnock = { x, y, force };

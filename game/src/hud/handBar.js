@@ -103,8 +103,10 @@ function drawSweeping(ctx, cx, y, rally) {
   const { run, match, thrower } = rally;
   const may = mayYouSweep(rally);
   if (!may) {
-    const words = thrower === YOU ? (rally.verdict ? rally.verdict.detail : 'Let it run') : 'You may sweep their stone once it passes the tee line';
-    write(ctx, words, cx, y + 35, rally.verdict ? 21 : 14, { color: rally.verdict ? INK.amber : INK.cream, weight: 'black', align: 'center', fit: HAND_BAR.width - 60 });
+    const { verdict } = rally;
+    const lesson = thrower === YOU ? 'Their sweeping, your shot. Glass takes no sides.' : 'Your glass carries them too. Sweep only when it pays.';
+    const words = verdict ? (verdict.loan ? lesson : verdict.detail) : thrower === YOU ? 'Let it run' : 'You may sweep their stone once it passes the tee line';
+    write(ctx, words, cx, y + 35, verdict ? 21 : 14, { color: verdict ? INK.amber : INK.cream, weight: 'black', align: 'center', fit: HAND_BAR.width - 60 });
     const w = keycap(ctx, cx - 56, y + 66, 'F', { size: 8.5 });
     write(ctx, 'HOLD TO HURRY', cx - 56 + w + 7, y + 66, 9, { color: INK.dim, weight: 'bold' });
     return;
