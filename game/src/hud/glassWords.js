@@ -21,10 +21,11 @@ function voice(rally, owner) {
   return { whose: 'GLASS', fill: INK.glass, ink: '#06222a' };
 }
 
-/** A two-line sign: the words large, the metres under them. */
-function sign(ctx, x, y, words, small, { fill, ink, size = 21 }) {
+/** A two-line sign, the words large and the metres under them, kept whole inside the window. */
+function sign(ctx, camera, wantX, y, words, small, { fill, ink, size = 21 }) {
   const w = Math.max(measure(words, size, { weight: 'black' }), small ? measure(small, size * 0.68, { weight: 'black' }) : 0) + 30;
   const h = small ? size * 2.35 : size + 18;
+  const x = Math.max(w / 2 + 12, Math.min(camera.width - w / 2 - 12, wantX));
   ctx.save();
   ctx.shadowColor = 'rgba(2,6,20,0.55)';
   ctx.shadowBlur = 10;
@@ -69,12 +70,13 @@ export function drawSlide(ctx, camera, rally, time) {
   const { slide } = run;
   if (!slide || run.knocks || !stone.live || run.steps - slide.since < 10) return;
   const { whose, fill, ink } = voice(rally, slide.owner);
-  streaks(ctx, camera, stone, fill, time);
   const p = toScreen(camera, stone.x, stone.y, 0.05);
+  if (p.w < 0.6 || p.x < 0 || p.x > camera.width || p.y > camera.height) return;
+  streaks(ctx, camera, stone, fill, time);
   // Stand on the side away from the line it would have taken unswept.
   const side = run.base.rest.x > stone.x ? -1 : 1;
   const small = run.gain > 0.3 ? `+${run.gain.toFixed(1)} M FARTHER THAN PLAIN ICE` : EFFECT;
-  sign(ctx, p.x + side * 200, Math.min(p.y + 12, camera.height - BAR_ROOM - 18), `SLIDING ON ${whose}!`, small, { fill, ink });
+  sign(ctx, camera, p.x + side * 200, Math.min(p.y + 12, camera.height - BAR_ROOM - 18), `SLIDING ON ${whose}!`, small, { fill, ink });
 }
 
 /** While aiming: the stretch of the line that runs on glass, and what it adds. */
@@ -99,7 +101,7 @@ export function drawGlassAhead(ctx, camera, rally) {
   ctx.lineTo(p.x + side * 100, p.y);
   ctx.stroke();
   ctx.restore();
-  sign(ctx, p.x + side * 190, p.y, `SLIDES ON ${whose}`, preview.gain > 0.3 ? `+${preview.gain.toFixed(1)} M FARTHER` : EFFECT, { fill, ink, size: 19 });
+  sign(ctx, camera, p.x + side * 190, p.y, `SLIDES ON ${whose}`, preview.gain > 0.3 ? `+${preview.gain.toFixed(1)} M FARTHER` : EFFECT, { fill, ink, size: 19 });
 }
 
 /** After a borrowed shot: the metres the lane gave it, and the place it would have died. */
@@ -140,5 +142,5 @@ export function drawLoan(ctx, camera, rally) {
   const side = (a.x + tip.x) / 2 > camera.width / 2 ? -1 : 1;
   if (seen) ghostStone(ctx, camera, loan.rest.x, loan.rest.y, fill, null);
   tag(ctx, a.x, a.y - (seen ? 0 : 22), `WITHOUT IT: ${fateWithout(loan)}`, { fill: INK.cream, ink: '#8a1f12', size: 15, dx: -side * 125, dy: 0 });
-  sign(ctx, (a.x + tip.x) / 2 + side * 165, (a.y + tip.y) / 2, `+${loan.metres.toFixed(1)} M FARTHER`, `ON ${theirs ? 'YOUR' : `${club.name}'S`} GLASS`, { fill, ink, size: 24 });
+  sign(ctx, camera, (a.x + tip.x) / 2 + side * 165, (a.y + tip.y) / 2, `+${loan.metres.toFixed(1)} M FARTHER`, `ON ${theirs ? 'YOUR' : `${club.name}'S`} GLASS`, { fill, ink, size: 24 });
 }
