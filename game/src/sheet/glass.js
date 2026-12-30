@@ -26,6 +26,13 @@ export function copyGlass(glass) {
   return { polish: glass.polish.slice(), owner: glass.owner.slice(), version: 1 };
 }
 
+/** The same sheet as if one side had never swept it: their lanes are pebble again. */
+export function glassWithout(glass, team) {
+  const bare = copyGlass(glass);
+  for (let i = 0; i < bare.polish.length; i++) if (bare.owner[i] === team) bare.polish[i] = 0;
+  return bare;
+}
+
 /** Polish under a point, blended between the four nearest cells. */
 export function glassAt(glass, x, y) {
   const gx = (x - X0) / CELL - 0.5;

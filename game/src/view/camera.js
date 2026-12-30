@@ -4,9 +4,9 @@
 import { lookAt, multiply, perspective } from './gl.js';
 
 export const VIEWS = {
-  house: { x: 0, y: -0.85, z: 0, pitch: 0.95, distance: 11.4, turn: 0, fov: 0.6 },
-  above: { x: 0, y: -1.9, z: 0, pitch: 1.5, distance: 14.6, turn: 0, fov: 0.6 },
-  aim: { x: 0, y: -1.45, z: 0, pitch: 0.98, distance: 13.6, turn: 0, fov: 0.6 },
+  house: { x: 0, y: -0.95, z: 0, pitch: 1.02, distance: 10.1, turn: 0, fov: 0.6 },
+  above: { x: 0, y: -1.5, z: 0, pitch: 1.5, distance: 12.4, turn: 0, fov: 0.6 },
+  aim: { x: 0, y: -1.15, z: 0, pitch: 1.02, distance: 11.3, turn: 0, fov: 0.6 },
   hack: { x: 0, y: -34.4, z: 0.3, pitch: 0.42, distance: 7.2, turn: 0, fov: 0.7 },
   town: { x: 0, y: 1.5, z: 1.3, pitch: 0.2, distance: 15.5, turn: 0.32, fov: 0.66 },
   podium: { x: 0, y: 1.9, z: 0.3, pitch: 0.4, distance: 13, turn: 0.24, fov: 0.62 },
@@ -25,8 +25,8 @@ const smooth = (v) => Math.max(0, Math.min(1, v)) ** 2 * (3 - 2 * Math.max(0, Ma
 
 /** Ride along with a stone, stand back so it shares the frame with the rings, then close in. */
 export function followStone(camera, stone) {
-  const near = smooth((stone.y + 15) / 7);
-  const home = smooth((stone.y + 3.6) / 2.6);
+  const near = smooth((stone.y + 13) / 7);
+  const home = smooth((stone.y + 4.4) / 1.8);
   const { aim, house } = VIEWS;
   const mix = (ride, wide, close) => (ride * (1 - near) + wide * near) * (1 - home) + close * home;
   camera.want = {

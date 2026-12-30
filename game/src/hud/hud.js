@@ -2,7 +2,7 @@
 
 import { YOU, isLastStone } from '../rules/match.js';
 import { situation } from '../play/rally.js';
-import { drawAim, drawBroomMark, drawCounting, drawFloaters, drawKnocks, drawRun } from './callouts.js';
+import { drawAim, drawBroomMark, drawCounting, drawFloaters, drawKnocks, drawLoan, drawRun } from './callouts.js';
 import { HAND_BAR, drawHandBar } from './handBar.js';
 import { ICE_PANEL_WIDTH, drawIcePanel } from './icePanel.js';
 import { measure, write } from './lettering.js';
@@ -46,7 +46,10 @@ function drawPlay(ctx, vw, vh, app) {
     drawBroomMark(ctx, camera, rally);
   }
   if (phase === 'run') drawRun(ctx, camera, rally);
-  if (phase === 'run' || phase === 'settle') drawKnocks(ctx, camera, rally);
+  if (phase === 'run' || phase === 'settle') {
+    drawKnocks(ctx, camera, rally);
+    drawLoan(ctx, camera, rally);
+  }
   if (phase === 'endcard') drawCounting(ctx, camera, rally);
   drawFloaters(ctx, camera, app.floaters);
   if (phase === 'final') {

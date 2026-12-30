@@ -9,6 +9,7 @@ import { SWEEP_COST, callBrooms } from '../rival/brooms.js';
 import { noisy, readTheIce, threeCalls } from '../rival/skip.js';
 import { BROOM, STEP } from '../stones/slide.js';
 import { advanceStones, copyStones, forecastShot, isMoving, releaseStone } from '../stones/simulate.js';
+import { loanPaid, measureLoan } from './borrowed.js';
 import { SLIDE_SECONDS, judgeRelease, slideProgress, slideY } from './release.js';
 
 export const ICE_SPEED = 2.3; // seconds of ice time per second of play
@@ -154,6 +155,7 @@ function release(rally, judged) {
     base: { path, rest: { ...still.stone }, knocks: still.knocks }, now: null, reach: null, track: [stone.x, stone.y], nextLook: 0, nextCall: 0, steps: 0, debt: 0,
     knocks: 0, removed: [], out: null, ridden: 0, laid: 0, carry: 0, held: 0, firstKnock: null,
   };
+  rally.run.loan = measureLoan(match, stone, rally.run.base);
   rally.tally[rally.thrower].thrown++;
   rally.phase = 'run';
   rally.clock = 0;
@@ -259,6 +261,7 @@ function settle(rally) {
   match.stones = match.stones.filter((s) => s.live);
   const lies = shotCount(match.stones);
   const best = rankHouse(match.stones)[0]?.stone === stone;
+  const loan = !broken.length && !run.knocks && loanPaid(run.loan, stone) ? run.loan : null;
   let title;
   let tone = 'fair';
   if (broken.length) {
@@ -267,6 +270,7 @@ function settle(rally) {
   } else if (removed > 1) title = removed > 2 ? 'TRIPLE TAKE-OUT!' : 'DOUBLE TAKE-OUT!';
   else if (removed === 1) title = stone.live && inHouse(stone) ? 'HIT AND STAY' : 'TAKE-OUT';
   else if (!stone.live) title = run.out === 'hog' ? 'HOGGED' : run.out === 'back' ? 'THROUGH THE HOUSE' : 'OFF THE SHEET';
+  else if (loan) title = thrower === YOU ? 'YOU RODE THEIR GLASS!' : 'THEY RODE YOUR GLASS!';
   else if (best && distanceToButton(stone) < 0.36) title = 'ON THE BUTTON!';
   else if (best) title = 'SHOT STONE';
   else if (inHouse(stone)) title = 'IN THE HOUSE';
@@ -277,7 +281,7 @@ function settle(rally) {
   const detail = broken.length
     ? `The first ${match.stonesEach >= 8 ? 'five' : 'three'} stones may not remove a guard`
     : lies.team === null ? 'Nobody in the house' : `${lies.team === YOU ? 'You lie' : `${rally.club.name} lie`} ${lies.count}`;
-  rally.verdict = { title, detail, tone, team: thrower, removed, onButton: best && distanceToButton(stone) < 0.36 };
+  rally.verdict = { title, detail, tone, team: thrower, removed, loan, onButton: best && distanceToButton(stone) < 0.36 };
   run.sweep = null;
   rally.phase = 'settle';
   rally.clock = 0;
@@ -350,7 +354,7 @@ export function updateRally(rally, dt, controls) {
     }
     if (!isMoving(rally.match.stones)) settle(rally);
   } else if (phase === 'settle') {
-    const wait = rally.verdict.removed > 1 || rally.verdict.onButton ? 2.1 : 1.35;
+    const wait = rally.verdict.removed > 1 || rally.verdict.onButton || rally.verdict.loan ? 2.1 : 1.35;
     if (rally.clock > wait / (controls.hurry ? 2 : 1)) {
       if (isEndOver(rally.match) || rally.puzzle) closeEnd(rally);
       else beginTurn(rally);
