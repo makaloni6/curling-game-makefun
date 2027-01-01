@@ -4,44 +4,59 @@ import { YOU, isLastStone } from '../rules/match.js';
 import { situation } from '../play/rally.js';
 import { drawAim, drawBroomMark, drawCounting, drawFloaters, drawKnocks, drawRun } from './callouts.js';
 import { drawGlassAhead, drawLoan, drawSlide } from './glassWords.js';
-import { HAND_BAR, drawHandBar } from './handBar.js';
-import { ICE_PANEL_WIDTH, drawIcePanel } from './icePanel.js';
+import { drawHandBar } from './handBar.js';
+import { drawHousePanel } from './housePanel.js';
+import { layoutOf } from './layout.js';
 import { measure, write } from './lettering.js';
 import { drawScoreboard, rackCounts } from './scoreboard.js';
 import { RULE, drawBonspiel, drawEndCard, drawFinal, drawFriendly, drawHelp, drawPause, drawProblemEnd, drawProblems, drawTitle } from './screens.js';
+import { drawSheetMap } from './sheetMap.js';
 import { drawShotPanel } from './shotPanel.js';
 import { INK, beginSigns, button, css, hammerIcon, roundBox } from './signs.js';
 
-const EDGE = 12;
-
-function banner(ctx, cx, y, text, { fill, ink, size = 14.5, hammer = false }) {
+/** What the house asks for, painted on a board hung over the near end of the lane. */
+function banner(ctx, x, y, text, { fill, ink, size = 14.5, hammer = false }) {
   const w = measure(text, size, { weight: 'black' }) + (hammer ? 66 : 40);
+  const cx = x + w / 2;
   ctx.save();
   ctx.shadowColor = 'rgba(2,6,20,0.5)';
   ctx.shadowBlur = 10;
   ctx.fillStyle = fill;
-  roundBox(ctx, cx - w / 2, y, w, size + 18, 8);
+  roundBox(ctx, x, y, w, size + 18, 8);
   ctx.fill();
   ctx.restore();
   if (hammer) hammerIcon(ctx, cx - w / 2 + 22, y + size / 2 + 10, 13, ink);
   write(ctx, text, cx + (hammer ? 12 : 0), y + size / 2 + 9, size, { color: ink, weight: 'black', align: 'center' });
 }
 
-/** The big word when a stone comes to rest. */
-function verdictWords(ctx, cx, y, rally) {
+/** Big words over the lane, with one plain line under them. */
+function bigWords(ctx, { x, y }, title, detail, color, age) {
+  const pop = 1 + Math.max(0, 0.18 - age) * 2.4;
+  write(ctx, title, x, y, 46 * pop, { color, weight: 'black', align: 'center', outline: '#0a1430', outlineWidth: 8, fit: 660 });
+  if (detail) write(ctx, detail, x, y + 46, 19, { color: '#fff', weight: 'black', align: 'center', outline: '#0a1430', outlineWidth: 6, fit: 660 });
+}
+
+/** What the stone did, once it has come to rest. */
+function verdictWords(ctx, at, rally) {
   const { verdict, clock, club } = rally;
   if (!verdict) return;
-  const pop = 1 + Math.max(0, 0.18 - clock) * 2.4;
   const mine = verdict.team === YOU;
   const color = verdict.loan && !mine ? '#ff8f7d' : verdict.tone === 'bad' ? '#ffb0a4' : mine ? '#ffd052' : css(club.trim);
-  write(ctx, verdict.title, cx, y, 40 * pop, { color, weight: 'black', align: 'center', outline: '#0a1430', outlineWidth: 7, fit: 640 });
-  write(ctx, verdict.detail, cx, y + 42, 16, { color: '#fff', weight: 'black', align: 'center', outline: '#0a1430', outlineWidth: 5 });
+  const detail = verdict.loan ? `+${verdict.loan.metres.toFixed(1)} M FARTHER · ${verdict.detail}` : verdict.detail;
+  bigWords(ctx, at, verdict.title, detail, color, clock);
+}
+
+/** The end's score in big words. */
+function endWords(ctx, at, rally) {
+  const { end, club, clock } = rally;
+  const yours = end.team === YOU;
+  const title = end.count === 0 ? 'BLANK END' : `${yours ? 'YOU' : club.name} ${end.stolen ? 'STEAL' : 'SCORE'} ${end.count}!`;
+  bigWords(ctx, at, title, null, end.count === 0 ? INK.cream : yours ? '#ffd052' : css(club.trim), clock);
 }
 
 function drawPlay(ctx, vw, vh, app) {
   const { rally, camera, rink, season } = app;
   const { match, club, phase, thrower } = rally;
-  const cx = vw / 2;
   if (phase === 'aim') {
     drawAim(ctx, camera, rally, app.time);
     drawGlassAhead(ctx, camera, rally);
@@ -62,29 +77,31 @@ function drawPlay(ctx, vw, vh, app) {
     return;
   }
 
-  const bottom = drawScoreboard(ctx, cx, 8, match, club, { rack: rackCounts(match, phase === 'run' || phase === 'settle' ? thrower : null), drop: phase === 'endcard' ? rally.clock : 1, throwing: phase === 'endcard' ? null : thrower });
+  const at = layoutOf(vw, vh);
+  drawScoreboard(ctx, at.board.x + at.board.w / 2, at.board.y, match, club, { rack: rackCounts(match, phase === 'run' || phase === 'settle' ? thrower : null), drop: phase === 'endcard' ? rally.clock : 1, throwing: phase === 'endcard' ? null : thrower });
+  drawSheetMap(ctx, at.map, rally, rink.look);
+  drawHousePanel(ctx, at.house, rally);
+  write(ctx, RULE, vw / 2, vh - 20, 16, { color: INK.glass, weight: 'black', align: 'center', outline: INK.deep, outlineWidth: 4 });
   if (phase === 'endcard') {
-    drawEndCard(ctx, vw, vh - 268, rally);
-    drawIcePanel(ctx, vw - ICE_PANEL_WIDTH - EDGE, bottom + 18, rally, rink.look);
+    endWords(ctx, at.words, rally);
+    drawEndCard(ctx, at.card, rally);
     return;
   }
   if (phase === 'puzzleEnd') {
-    drawProblemEnd(ctx, vw, vh - 240, rally, app.context.problem);
-    drawIcePanel(ctx, vw - ICE_PANEL_WIDTH - EDGE, bottom + 18, rally, rink.look);
+    drawProblemEnd(ctx, at.card, rally, app.context.problem);
     return;
   }
   const last = isLastStone(match);
   const mine = thrower === YOU;
   const text = rally.puzzle && phase !== 'settle' ? `${rally.puzzle.name.toUpperCase()} · SCORE ${rally.puzzle.need}` : situation(rally);
-  if (phase !== 'settle') banner(ctx, cx, bottom + 8, text, { fill: last ? INK.amber : mine ? '#fff4d9' : css(club.cap), ink: last || mine ? '#1c1405' : '#fff', hammer: last });
-  drawShotPanel(ctx, EDGE, bottom + 18, rally);
-  drawIcePanel(ctx, vw - ICE_PANEL_WIDTH - EDGE, bottom + 18, rally, rink.look);
-  drawHandBar(ctx, cx, vh - HAND_BAR.height - 34, rally);
-  write(ctx, RULE, cx, vh - 17, 15.5, { color: INK.glass, weight: 'black', align: 'center', outline: INK.deep, outlineWidth: 4 });
-  if (phase === 'settle') verdictWords(ctx, cx, bottom + 44, rally);
-  button(ctx, 'pause', EDGE, vh - 48, 84, 36, 'PAUSE', { size: 10, quiet: true });
-  button(ctx, 'mute', EDGE + 92, vh - 48, 84, 36, season.muted ? 'SOUND OFF' : 'SOUND ON', { size: 8.5, quiet: true });
-  button(ctx, 'camera', vw - EDGE - 118, vh - 48, 118, 36, app.above ? 'C · RINKSIDE' : 'C · FROM ABOVE', { size: 9, quiet: true });
+  if (phase === 'settle') verdictWords(ctx, at.words, rally);
+  else banner(ctx, at.banner.x, at.banner.y, text, { fill: last ? INK.amber : mine ? '#fff4d9' : css(club.cap), ink: last || mine ? '#1c1405' : '#fff', hammer: last });
+  drawShotPanel(ctx, at.shot, rally);
+  drawHandBar(ctx, at.hand, rally);
+  const { y, h } = at.small;
+  button(ctx, 'pause', at.edge, y, 84, h, 'PAUSE', { size: 10, quiet: true });
+  button(ctx, 'mute', at.edge + 92, y, 84, h, season.muted ? 'SOUND OFF' : 'SOUND ON', { size: 8.5, quiet: true });
+  button(ctx, 'camera', vw - at.edge - 118, y, 118, h, app.above ? 'C · RINKSIDE' : 'C · FROM ABOVE', { size: 9, quiet: true });
 }
 
 /** Draw whatever page is up. `app.pixel` is the size of one layout unit in CSS pixels. */

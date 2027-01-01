@@ -13,9 +13,10 @@ import { VIEWS, cameraTo, createCamera, followStone, toIce, updateCamera } from 
 import { createCast, poseCast, poseWinners, updateCast } from './view/cast.js';
 import { chipsFromKnock, confetti, createSparks, frostFromBroom, snowfall, updateSparks } from './view/sparks.js';
 import { createStage, drawStage, resizeStage, setRink, setStoneColors } from './view/stage.js';
-import { gaugeBox, HAND_BAR } from './hud/handBar.js';
+import { gaugeBox } from './hud/handBar.js';
 import { drawHud } from './hud/hud.js';
 import { paintIceDecal } from './hud/icePaint.js';
+import { layoutOf } from './hud/layout.js';
 import { buttonAt } from './hud/signs.js';
 import { createSound, followIce, playCheer, playClick, playKnock, playPlates, playRelease, playResult, setMuted, wakeSound } from './sound/rinkSound.js';
 
@@ -194,8 +195,8 @@ function press(id) {
   else if (id === 'camera') app.above = !app.above;
   else if (id === 'next-end') goOn(rally);
   else if (verb === 'call') pickCall(rally, Number(tail));
-  else if (id === 'curl-left') setAim(rally, { handle: -1 });
-  else if (id === 'curl-right') setAim(rally, { handle: 1 });
+  else if (id === 'curl-up') setAim(rally, { handle: -1 });
+  else if (id === 'curl-down') setAim(rally, { handle: 1 });
   else if (id === 'throw') startSlide(rally);
 }
 
@@ -232,11 +233,12 @@ function holdAim(dt) {
   const down = keys.has('KeyS') || keys.has('ArrowDown');
   const left = keys.has('KeyA') || keys.has('ArrowLeft');
   const right = keys.has('KeyD') || keys.has('ArrowRight');
-  if (up !== down) setAim(rally, { weight: aim.weight + (up ? 1 : -1) * dt * 16 * fine });
-  if (left !== right) setAim(rally, { aimX: aim.aimX + (right ? 1 : -1) * dt * 0.75 * fine });
+  // The ice runs left to right: up and down move the broom across it, left and right set the weight.
+  if (up !== down) setAim(rally, { aimX: aim.aimX + (down ? 1 : -1) * dt * 0.75 * fine });
+  if (left !== right) setAim(rally, { weight: aim.weight + (right ? 1 : -1) * dt * 16 * fine });
   if (!mouse.down) app.dragging = null;
   if (app.dragging === 'gauge') {
-    const box = gaugeBox(app.vw / 2, app.vh - HAND_BAR.height - 34);
+    const box = gaugeBox(layoutOf(app.vw, app.vh).hand);
     setAim(rally, { weight: ((mouse.x / app.pixel - box.x) / box.w) * 100 });
   } else if (app.dragging === 'ice') {
     const spot = toIce(app.camera, mouse.x / app.pixel, mouse.y / app.pixel);
@@ -249,13 +251,13 @@ function sweepAsked() {
   const { controls, rally } = app;
   const { keys, mouse } = controls;
   if (!mayYouSweep(rally)) return null;
-  const left = keys.has('KeyA') || keys.has('ArrowLeft');
-  const right = keys.has('KeyD') || keys.has('ArrowRight');
-  if (left !== right) return left ? -1 : 1;
+  const up = keys.has('KeyW') || keys.has('ArrowUp');
+  const down = keys.has('KeyS') || keys.has('ArrowDown');
+  if (up !== down) return up ? -1 : 1;
   if (keys.has('Space')) return 0;
   if (!mouse.down) return null;
   const over = buttonAt(mouse.x / app.pixel, mouse.y / app.pixel);
-  if (over?.startsWith('sweep-')) return { 'sweep-left': -1, 'sweep-across': 0, 'sweep-right': 1 }[over];
+  if (over?.startsWith('sweep-')) return { 'sweep-up': -1, 'sweep-across': 0, 'sweep-down': 1 }[over];
   if (over) return null;
   const spot = toIce(app.camera, mouse.x / app.pixel, mouse.y / app.pixel);
   const off = spot ? spot.x - rally.stone.x : 0;
@@ -290,9 +292,9 @@ function aimCamera() {
   const { phase, stone, run } = rally;
   if (phase === 'final' || phase === 'puzzleEnd') cameraTo(camera, VIEWS.podium);
   else if (app.above && phase !== 'slide') cameraTo(camera, VIEWS.above);
-  else if (phase === 'slide') cameraTo(camera, { ...VIEWS.hack, y: stone.y + 2.4 });
+  else if (phase === 'slide') cameraTo(camera, { ...VIEWS.hack, y: stone.y + 2.8 });
   else if (phase === 'run' && !run.knocks && stone.live) followStone(camera, stone);
-  else if (phase === 'run' || phase === 'settle' || phase === 'endcard') cameraTo(camera, rally.verdict?.loan ? VIEWS.house : VIEWS.result);
+  else if (phase === 'run' || phase === 'settle' || phase === 'endcard') cameraTo(camera, VIEWS.house);
   else cameraTo(camera, VIEWS.aim);
 }
 

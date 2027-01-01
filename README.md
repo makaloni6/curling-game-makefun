@@ -13,10 +13,13 @@ and it does so for whoever throws next. Every sweep saves your stone and builds 
 
 ![A stone being swept into the house](screenshots/1-cover.jpg)
 
-The price comes with their next stone. The game throws it again on ice you never swept, and shows in
-metres what your glass gave away.
+It works both ways. Here the last stone of the end rides a lane the rival swept and comes to rest for
+two. The game throws the same stone again on ice the other side never touched, and marks where it
+would have died.
 
-![The rival's stone rides your lane to the button](screenshots/2-they-rode-your-glass.jpg)
+![The last stone rides the rival's lane into the house](screenshots/2-you-rode-their-glass.jpg)
+
+The sheet is seen from above and runs from left to right: hog line, lanes of glass, house.
 
 ## Play
 
@@ -28,13 +31,13 @@ node serve.ts        # then open http://localhost:8080
 
 | | |
 |---|---|
-| Aim | click or drag the ice, or `A` `D` |
-| Weight | wheel, or `W` `S` |
+| Aim | click or drag the ice, or `W` `S` |
+| Weight | wheel, or `A` `D` |
 | Curl | `Q` `E` |
 | The skip's three calls | `1` `2` `3` |
 | Slide, then let go at the mark | `Space`, `Space` |
 | Sweep across: farther and straighter | hold `Space`, or hold the mouse on the stone |
-| Polish one edge: bend it that way | hold `A` or `D`, or hold the mouse beside the stone |
+| Polish one edge: bend it that way | hold `W` or `S`, or hold the mouse above or below the stone |
 | Hurry, view from above, pause, sound | `F`, `C`, `P`, `M` |
 
 ## What is in it

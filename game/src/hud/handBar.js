@@ -59,9 +59,9 @@ function drawAiming(ctx, hand, rally) {
     const bx = g.x + i * 104;
     const on = aim.handle === handle;
     button(ctx, handle < 0 ? 'curl-up' : 'curl-down', bx, y, 98, 48, '', { on });
-    curlArrow(ctx, bx + 25, y + 24, handle, on);
+    curlArrow(ctx, bx + 23, y + 24, handle, on);
     write(ctx, handle < 0 ? 'Q' : 'E', bx + 66, y + 16, 12, { color: on ? '#1c1405' : INK.cream, weight: 'black', align: 'center' });
-    write(ctx, handle < 0 ? 'CURL UP' : 'CURL DOWN', bx + 66, y + 34, 8, { color: on ? '#1c1405' : INK.dim, weight: 'bold', align: 'center', fit: 56 });
+    write(ctx, handle < 0 ? 'CURL UP' : 'CURL DOWN', bx + 67, y + 34, 8, { color: on ? '#1c1405' : INK.dim, weight: 'bold', align: 'center', fit: 50 });
   }
   const tx = g.x + 212;
   const tw = g.w - 212;

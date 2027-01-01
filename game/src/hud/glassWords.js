@@ -1,18 +1,19 @@
 // Says what the glass is doing while it does it: a stone that slides on a swept lane is told so, in
-// metres, and a shot that borrowed the other side's lane shows where it would have died without it.
+// metres, and a shot that borrowed a lane leaves a mark where it would have died without it.
 
 import { STONE_RADIUS } from '../sheet/geometry.js';
 import { glassOwner } from '../sheet/glass.js';
 import { fateWithout } from '../play/borrowed.js';
 import { RIVAL, YOU } from '../rules/match.js';
 import { toScreen } from '../view/camera.js';
-import { ghostStone, tag } from './callouts.js';
+import { ghostStone } from './callouts.js';
 import { measure, write } from './lettering.js';
 import { INK, roundBox } from './signs.js';
 
 const EFFECT = 'FARTHER AND STRAIGHTER';
 const LOSS = '#e2382c';
-const BAR_ROOM = 150; // the hand bar's strip at the foot of the window, kept clear
+const HEAD = 166; // the strips of signs above and below the ice, kept clear
+const FOOT = 206;
 
 /** Whose glass it is, in words and colour, from your side of the ice. */
 function voice(rally, owner) {
@@ -22,10 +23,11 @@ function voice(rally, owner) {
 }
 
 /** A two-line sign, the words large and the metres under them, kept whole inside the window. */
-function sign(ctx, camera, wantX, y, words, small, { fill, ink, size = 21 }) {
+function sign(ctx, camera, wantX, wantY, words, small, { fill, ink, size = 21 }) {
   const w = Math.max(measure(words, size, { weight: 'black' }), small ? measure(small, size * 0.68, { weight: 'black' }) : 0) + 30;
   const h = small ? size * 2.35 : size + 18;
   const x = Math.max(w / 2 + 12, Math.min(camera.width - w / 2 - 12, wantX));
+  const y = Math.max(HEAD, Math.min(camera.height - FOOT, wantY));
   ctx.save();
   ctx.shadowColor = 'rgba(2,6,20,0.55)';
   ctx.shadowBlur = 10;
@@ -76,7 +78,7 @@ export function drawSlide(ctx, camera, rally, time) {
   // Stand on the side away from the line it would have taken unswept.
   const side = run.base.rest.x > stone.x ? -1 : 1;
   const small = run.gain > 0.3 ? `+${run.gain.toFixed(1)} M FARTHER THAN PLAIN ICE` : EFFECT;
-  sign(ctx, camera, p.x + side * 200, Math.min(p.y + 12, camera.height - BAR_ROOM - 18), `SLIDING ON ${whose}!`, small, { fill, ink });
+  sign(ctx, camera, p.x - 190, p.y + side * 78, `SLIDING ON ${whose}!`, small, { fill, ink });
 }
 
 /** While aiming: the stretch of the line that runs on glass, and what it adds. */
@@ -92,55 +94,47 @@ export function drawGlassAhead(ctx, camera, rally) {
   if (!spot || spot.y < -4.5) return;
   const { whose, fill, ink } = voice(rally, spot.owner);
   const p = toScreen(camera, spot.x, spot.y, 0.02);
-  const side = p.x > camera.width / 2 ? -1 : 1;
+  const side = p.y > camera.height / 2 - 20 ? 1 : -1;
   ctx.save();
   ctx.strokeStyle = fill;
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(p.x, p.y);
-  ctx.lineTo(p.x + side * 100, p.y);
+  ctx.lineTo(p.x - 40, p.y + side * 70);
   ctx.stroke();
   ctx.restore();
-  sign(ctx, camera, p.x + side * 190, p.y, `SLIDES ON ${whose}`, preview.gain > 0.3 ? `+${preview.gain.toFixed(1)} M FARTHER` : EFFECT, { fill, ink, size: 19 });
+  sign(ctx, camera, p.x - 60, p.y + side * 86, `SLIDES ON ${whose}`, preview.gain > 0.3 ? `+${preview.gain.toFixed(1)} M FARTHER` : EFFECT, { fill, ink, size: 19 });
 }
 
-/** After a borrowed shot: the metres the lane gave it, and the place it would have died. */
+/** After a borrowed shot: the road the stone took, bright where it rode, and where it would have died. */
 export function drawLoan(ctx, camera, rally) {
-  const { stone, club, thrower, verdict } = rally;
+  const { run, match, verdict } = rally;
   const loan = verdict?.loan;
   if (!loan) return;
-  const theirs = thrower === RIVAL;
-  const { fill, ink } = voice(rally, loan.lender);
-  const a = toScreen(camera, loan.rest.x, loan.rest.y, 0.02);
-  const seen = a.y < camera.height - BAR_ROOM;
-  const b = toScreen(camera, stone.x, stone.y, 0.02);
-  if (!seen) {
-    const cut = (camera.height - BAR_ROOM + 10 - b.y) / (a.y - b.y);
-    a.x = b.x + (a.x - b.x) * cut;
-    a.y = b.y + (a.y - b.y) * cut;
+  const { fill } = voice(rally, loan.lender);
+  const road = [];
+  for (let i = 0; i < run.track.length; i += 2) {
+    const [x, y] = [run.track[i], run.track[i + 1]];
+    if (y > -12) road.push({ ...toScreen(camera, x, y, 0.01), on: glassOwner(match.glass, x, y) });
   }
-  const angle = Math.atan2(b.y - a.y, b.x - a.x);
-  const gap = STONE_RADIUS * b.scale * 1.3;
-  const tip = { x: b.x - Math.cos(angle) * gap, y: b.y - Math.sin(angle) * gap };
-  ctx.save();
-  ctx.lineCap = 'round';
-  for (const [color, width] of [[INK.deep, 16], [fill, 9]]) {
+  const lay = (color, width, owner = null) => {
     ctx.strokeStyle = color;
-    ctx.fillStyle = color;
     ctx.lineWidth = width;
     ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(tip.x - Math.cos(angle) * 16, tip.y - Math.sin(angle) * 16);
+    road.forEach((p, i) => {
+      if (!i || (owner !== null && p.on !== owner)) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    });
     ctx.stroke();
-    const r = width + 8;
-    ctx.beginPath();
-    for (const turn of [0, 2.45, -2.45]) ctx.lineTo(tip.x - Math.cos(angle) * 8 + Math.cos(angle + turn) * r, tip.y - Math.sin(angle) * 8 + Math.sin(angle + turn) * r);
-    ctx.closePath();
-    ctx.fill();
-  }
+  };
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  lay('rgba(8,17,39,0.85)', 11);
+  lay('#fff', 6);
+  lay(INK.glass, 6, 1 - loan.lender);
+  lay(fill, 6, loan.lender);
   ctx.restore();
-  const side = (a.x + tip.x) / 2 > camera.width / 2 ? -1 : 1;
-  if (seen) ghostStone(ctx, camera, loan.rest.x, loan.rest.y, fill, null);
-  tag(ctx, a.x, a.y - (seen ? 0 : 22), `WITHOUT IT: ${fateWithout(loan)}`, { fill: INK.cream, ink: '#8a1f12', size: 15, dx: -side * 125, dy: 0 });
-  sign(ctx, camera, (a.x + tip.x) / 2 + side * 165, (a.y + tip.y) / 2, `+${loan.metres.toFixed(1)} M FARTHER`, `ON ${theirs ? 'YOUR' : `${club.name}'S`} GLASS`, { fill, ink, size: 24 });
+  const side = loan.rest.x > rally.stone.x ? 1 : -1;
+  ghostStone(ctx, camera, loan.rest.x, loan.rest.y, '#d02c3c', `ON PLAIN ICE: ${fateWithout(loan)}`, { fill: INK.cream, ink: INK.navy, size: 15, dx: 0, dy: side * 54 });
 }

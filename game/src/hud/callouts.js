@@ -157,7 +157,7 @@ function drawReach(ctx, camera, rally) {
   const spot = reach.knocks ? reach.path.slice(-2) : [reach.rest.x, reach.rest.y];
   if (spot.length < 2 || (!reach.rest.live && !reach.knocks)) return;
   const end = reach.knocks ? 'HITS' : reach.lies.team === thrower ? `LIES ${reach.lies.count}` : inHouse(reach.rest) ? 'IN THE HOUSE' : 'SHORT';
-  ghostStone(ctx, camera, spot[0], spot[1], INK.glass, `KEEP SWEEPING: ${end}`, { fill: INK.glass, ink: '#06222a', size: 16, dx: spot[0] > 0.6 ? 165 : -165, dy: -42 });
+  ghostStone(ctx, camera, spot[0], spot[1], INK.glass, `KEEP SWEEPING: ${end}`, { fill: INK.glass, ink: '#06222a', size: 16, dx: 30, dy: run.base.rest.x < reach.rest.x ? 54 : -54 });
 }
 
 export function drawRun(ctx, camera, rally) {
@@ -194,15 +194,15 @@ export function drawRun(ctx, camera, rally) {
   drawReach(ctx, camera, rally);
   if (apart && (run.base.rest.live || run.base.knocks)) {
     const words = run.base.knocks ? 'UNSWEPT: HITS' : inHouse(run.base.rest) ? 'UNSWEPT' : run.base.rest.y < SHEET.hogY ? 'UNSWEPT: HOGGED' : 'UNSWEPT: SHORT';
-    const left = run.base.rest.x < run.now.rest.x;
+    const over = run.base.rest.x < run.now.rest.x;
     const spot = run.base.path.length ? run.base.path.slice(-2) : [run.base.rest.x, run.base.rest.y];
-    ghostStone(ctx, camera, spot[0], spot[1], '#d02c3c', words, { fill: '#b3202f', ink: '#fff', size: 15, dx: left ? -118 : 118, dy: 26 });
+    ghostStone(ctx, camera, spot[0], spot[1], '#d02c3c', words, { fill: '#b3202f', ink: '#fff', size: 15, dx: -78, dy: over ? -44 : 44 });
   }
   if (run.now.rest.live && !run.now.knocks) {
-    const right = run.now.rest.x >= run.base.rest.x;
+    const under = run.now.rest.x >= run.base.rest.x;
     const lies = run.now.lies;
     const words = lies.team === thrower ? `LIFT NOW: LIES ${lies.count}` : 'LIFT NOW';
-    ghostStone(ctx, camera, run.now.rest.x, run.now.rest.y, css(side.cap), run.sweep !== null ? words : null, { fill: css(side.cap), ink: thrower === YOU ? '#1c1405' : '#fff', size: 13, dx: right ? 78 : -78, dy: -30 });
+    ghostStone(ctx, camera, run.now.rest.x, run.now.rest.y, css(side.cap), run.sweep !== null ? words : null, { fill: css(side.cap), ink: thrower === YOU ? '#1c1405' : '#fff', size: 13, dx: -60, dy: under ? 42 : -42 });
   }
 }
 

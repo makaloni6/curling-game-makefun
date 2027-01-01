@@ -6,7 +6,7 @@ const GAP = 10;
 const FOOT = 128;
 
 export function layoutOf(vw, vh) {
-  const y = vh - FOOT - 32;
+  const y = vh - FOOT - 40;
   const shot = { x: EDGE, y, w: 500, h: FOOT };
   const house = { x: vw - EDGE - 272, y, w: 272, h: FOOT };
   const room = house.x - GAP - (shot.x + shot.w + GAP);
@@ -15,9 +15,10 @@ export function layoutOf(vw, vh) {
     board: { x: EDGE, y: 8, w: 610, h: 112 },
     map: { x: EDGE + 610 + GAP, y: 8, w: vw - 610 - GAP - EDGE * 2, h: 112 },
     shot, hand, house,
-    words: { x: 340, y: 178 }, // big words sit over the lane, left of the rings
+    words: { x: vw / 2 - 290, y: 184 }, // big words sit over the lane, left of the rings
     banner: { x: EDGE, y: 128 },
-    small: { y: vh - 27, h: 22 }, // pause, sound and view, in line with the rule
+    card: { x: EDGE, y, w: house.x - GAP - EDGE, h: FOOT }, // between ends the two left signs make room for one
+    small: { y: vh - 33, h: 26 }, // pause, sound and view, in line with the rule
     edge: EDGE,
   };
 }

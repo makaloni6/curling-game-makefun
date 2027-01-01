@@ -3,12 +3,13 @@
 
 import { lookAt, multiply, perspective } from './gl.js';
 
+const SIDE = Math.PI / 2; // stand beside the sheet: stones run left to right, the house is on the right
+
 export const VIEWS = {
-  house: { x: 0, y: -1.2, z: 0, pitch: 1.03, distance: 11, turn: 0, fov: 0.6 },
-  result: { x: 0, y: -0.55, z: 0, pitch: 1.03, distance: 11.2, turn: 0, fov: 0.6 },
-  above: { x: 0, y: -1.5, z: 0, pitch: 1.5, distance: 12.4, turn: 0, fov: 0.6 },
-  aim: { x: 0, y: -1.1, z: 0, pitch: 1.03, distance: 11.9, turn: 0, fov: 0.6 },
-  hack: { x: 0, y: -34.4, z: 0.3, pitch: 0.42, distance: 7.2, turn: 0, fov: 0.7 },
+  house: { x: 0.2, y: -2.15, z: 0, pitch: 1.24, distance: 12.1, turn: SIDE, fov: 0.6 },
+  aim: { x: 0.2, y: -2.45, z: 0, pitch: 1.24, distance: 12.4, turn: SIDE, fov: 0.6 },
+  above: { x: 0.05, y: -2.45, z: 0, pitch: 1.5, distance: 12.3, turn: SIDE, fov: 0.6 },
+  hack: { x: 0.2, y: -34.4, z: 0, pitch: 0.95, distance: 10.4, turn: SIDE, fov: 0.6 },
   town: { x: 0, y: 1.5, z: 1.3, pitch: 0.2, distance: 15.5, turn: 0.32, fov: 0.66 },
   podium: { x: 0, y: 1.9, z: 0.3, pitch: 0.4, distance: 13, turn: 0.24, fov: 0.62 },
 };
@@ -24,16 +25,12 @@ export function cameraTo(camera, view, { cut = false } = {}) {
 
 const smooth = (v) => Math.max(0, Math.min(1, v)) ** 2 * (3 - 2 * Math.max(0, Math.min(1, v)));
 
-/** Ride along with a stone, stand back so it shares the frame with the rings, then close in. */
+/** Ride beside a stone with the ice ahead of it in view, then hold still once the rings are in frame. */
 export function followStone(camera, stone) {
-  const near = smooth((stone.y + 13) / 7);
-  const home = smooth((stone.y + 4.4) / 1.8);
   const { aim, house } = VIEWS;
-  const mix = (ride, wide, close) => (ride * (1 - near) + wide * near) * (1 - home) + close * home;
-  camera.want = {
-    x: stone.x * 0.35 * (1 - near), y: Math.min(aim.y, stone.y + 2.6 + near * 0.45) * (1 - home) + house.y * home, z: 0,
-    pitch: mix(0.8, aim.pitch, house.pitch), distance: mix(11.4, aim.distance, house.distance), turn: 0, fov: house.fov,
-  };
+  const home = smooth((stone.y + 5) / 2.5);
+  const ahead = Math.min(aim.y, stone.y + 3.2);
+  camera.want = { ...aim, y: ahead + (house.y - ahead) * home, distance: aim.distance + (house.distance - aim.distance) * home };
 }
 
 export function updateCamera(camera, dt, width, height, time) {

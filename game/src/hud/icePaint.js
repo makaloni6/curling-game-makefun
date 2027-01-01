@@ -14,13 +14,18 @@ export function paintIceDecal(name) {
   const ctx = canvas.getContext('2d');
   const at = (x, y) => [(x + WIDTH / 2) * SCALE, (TOP - y) * SCALE];
   const ink = 'rgba(28,72,142,0.62)';
-  // The name across the sheet in front of the hog line, and once more down the run.
-  for (const y of [-5.42, -9.6]) write(ctx, name, at(0, y)[0], at(0, y)[1], 0.29 * SCALE, { color: ink, weight: 'black', align: 'center', spacing: 0.8, fit: 3.7 * SCALE });
-  // Crests either side of the top of the house.
-  for (const x of [-1.95, 1.95]) {
-    const [cx, cy] = at(x, -3.4);
+  // Everything painted here is read from beside the sheet, so it is turned to run along it.
+  const along = (x, y, paint) => {
     ctx.save();
-    ctx.translate(cx, cy);
+    ctx.translate(...at(x, y));
+    ctx.rotate(-Math.PI / 2);
+    paint();
+    ctx.restore();
+  };
+  // The name along the near side, before the house and once more down the run.
+  for (const y of [-4.25, -10.4]) along(1.72, y, () => write(ctx, name, 0, 0, 0.36 * SCALE, { color: ink, weight: 'black', align: 'center', spacing: 0.8, fit: 3.4 * SCALE }));
+  // A lantern crest on the far side, across from the name.
+  for (const y of [-3.1, -5.4]) along(-1.78, y, () => {
     ctx.strokeStyle = ink;
     ctx.fillStyle = 'rgba(214,120,30,0.62)';
     ctx.lineWidth = 6;
@@ -36,8 +41,7 @@ export function paintIceDecal(name) {
     ctx.moveTo(-7, 20);
     ctx.lineTo(7, 20);
     ctx.stroke();
-    ctx.restore();
-  }
+  });
   // A metre scale down both edges, so carry can be read off the ice.
   ctx.strokeStyle = 'rgba(28,72,142,0.45)';
   ctx.lineWidth = 4;

@@ -54,10 +54,10 @@ function drawCalls(ctx, box, rally) {
       return;
     }
     const percent = Math.round(call.made * 100);
-    write(ctx, `${percent}%`, x + w - 8, y + 19, 16, { color: on ? '#1c1405' : percent > 70 ? INK.good : percent > 45 ? INK.amber : INK.bad, weight: 'black', align: 'right' });
-    write(ctx, call.name, x + 36, y + 19, 14, { color: ink, weight: 'black', fit: w - 84 });
+    write(ctx, call.name, x + 36, y + 19, 15, { color: ink, weight: 'black', fit: w - 44 });
+    write(ctx, `${percent}%`, x + 10, y + 46, 19, { color: on ? '#1c1405' : percent > 70 ? INK.good : percent > 45 ? INK.amber : INK.bad, weight: 'black' });
     const [gain, good] = gainOf(call, rally);
-    write(ctx, `${good > 0 ? '+' : good < 0 ? '–' : '='} ${gain}`, x + 10, y + 47, 12.5, { color: good > 0 ? (on ? '#145a2b' : INK.good) : good < 0 ? (on ? '#8a1f12' : INK.bad) : soft, weight: 'black', fit: w - 18 });
+    write(ctx, gain, x + 66, y + 47, 12, { color: good > 0 ? (on ? '#145a2b' : INK.good) : good < 0 ? (on ? '#8a1f12' : INK.bad) : soft, weight: 'black', fit: w - 74 });
     write(ctx, `– ${costOf(call)}`, x + 10, y + 68, 10, { color: on ? '#8a1f12' : INK.bad, weight: 'bold', fit: w - 18 });
     const glass = Math.round(call.glass * 100);
     write(ctx, glass > 8 ? `Glass for ${glass}% of the way` : why[call.family], x + 10, y + 89, 10, { color: glass > 8 ? (on ? '#0b5866' : INK.glass) : soft, weight: 'bold', fit: w - 18 });
@@ -109,13 +109,14 @@ const signed = (v, digits = 1) => `${v >= 0 ? '+' : '–'}${Math.abs(v).toFixed(
 function effectOf(rally) {
   const { run, thrower, phase } = rally;
   const mine = thrower === YOU;
-  const working = run.sweep !== null ? 'SWEEPING!' : run.sweptFor > 0.2 ? 'THE BROOMS HAVE' : 'SWEEP TO MAKE GLASS';
+  const working = run.sweep !== null ? 'SWEEPING!' : 'THE BROOMS HAVE';
   if (run.knocks) {
     const words = run.removed.length > 2 ? 'TRIPLE!' : run.removed.length > 1 ? 'DOUBLE!' : run.removed.length ? 'TAKEN OUT' : 'CONTACT';
     return [phase === 'settle' ? 'THE HIT' : 'STONES MOVING', [[words, '']], `Hit at ${run.firstKnock.force.toFixed(1)} m/s · ${run.removed.length} off the sheet`, INK.amber];
   }
-  if (run.loan && (run.sweptFor < 0.2 || phase === 'settle')) return [mine ? 'THEIR GLASS GIVES YOU' : 'YOUR GLASS GIVES THEM', [[`+${run.loan.metres.toFixed(1)} M`, 'FARTHER']], mine ? 'their sweeping, your shot' : 'your sweeping, their shot', mine ? INK.good : LOSS];
+  if (run.loan && (run.sweptFor < 0.2 || phase === 'settle')) return [mine ? 'THEIR GLASS GIVES YOU' : 'YOUR GLASS GIVES THEM', [[`+${run.loan.metres.toFixed(1)} M`, 'FARTHER']], 'than on plain ice', mine ? INK.good : LOSS];
   if (run.base.knocks && !run.now.knocks && run.sweptFor > 0.2) return [working, [['CLEARED IT', '']], 'Unswept, it hits a stone', '#fff'];
+  if (run.sweptFor <= 0.2) return mine ? ['BROOMS READY', [['SWEEP IT?', '']], 'It goes farther, and leaves glass', '#fff'] : ['THEIR STONE', [['WATCH IT', '']], 'Yours to sweep past the tee line', '#fff'];
   const held = `${Math.abs(run.held).toFixed(1)} M`;
   const bends = run.held * run.handle > 0 ? 'MORE BEND' : 'STRAIGHTER';
   if (run.called > 60) return [working, [[held, bends]], 'than the same stone unswept', '#fff'];
@@ -164,7 +165,7 @@ function drawRunning(ctx, box, rally) {
   write(ctx, `${Math.round(strength * 100)}%`, cx + room, y + 27, 14, { color: INK.cream, weight: 'black', align: 'right' });
   bar(ctx, cx, y + 39, room, 11, strength, strength > 0.35 ? INK.glass : INK.bad);
   const ridden = run.ridden;
-  const line = ridden > 1 ? `Rode ${mine ? 'their' : 'your'} glass for ${ridden.toFixed(0)} m` : `${run.laid.toFixed(0)} m of new glass for both sides`;
+  const line = ridden > 1 ? `${ridden.toFixed(0)} m ridden on ${mine ? 'their' : 'your'} glass` : `${run.laid.toFixed(0)} m of new glass for both sides`;
   wrap(line, 10.5, room, { weight: 'bold' }).forEach((text, i) => write(ctx, text, cx, y + 70 + i * 17, 10.5, { color: ridden > 1 ? (mine ? INK.good : LOSS) : INK.amber, weight: 'bold', fit: room }));
 }
 

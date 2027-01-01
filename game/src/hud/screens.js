@@ -55,9 +55,9 @@ export function drawTitle(ctx, vw, vh, season, hasKept) {
 }
 
 const LESSONS = [
-  ['AIM', [['CLICK ICE', 'put the skip\'s broom down'], ['W S', 'more or less weight (or the wheel)'], ['Q E', 'choose which way it curls'], ['1 2 3', 'take one of the skip\'s calls']]],
+  ['AIM', [['CLICK ICE', 'put the skip\'s broom down'], ['W S', 'move the broom up or down the line'], ['A D', 'less or more weight (or the wheel)'], ['Q E', 'choose which way it curls'], ['1 2 3', 'take one of the skip\'s calls']]],
   ['THROW', [['SPACE', 'start the slide from the hack'], ['SPACE', 'again at the mark to let go clean'], ['', 'Early is light, late is heavy.'], ['', 'Even a clean stone wanders. The brooms finish the shot.']]],
-  ['SWEEP', [['SPACE', 'hold: farther and straighter'], ['A D', 'hold: polish one edge, the stone leans to it'], ['', 'Blue path: keep sweeping. Red path: never swept.'], ['', 'Broom strength is shared across the end.'], ['', 'Past the tee line you may sweep theirs too.']]],
+  ['SWEEP', [['SPACE', 'hold: farther and straighter'], ['W S', 'hold: polish one edge, the stone leans to it'], ['', 'Blue path: keep sweeping. Red path: never swept.'], ['', 'Broom strength is shared across the end.'], ['', 'Past the tee line you may sweep theirs too.']]],
   ['SCORE', [['', 'Only the side nearest the button scores: one for each stone inside the rival\'s best.'], ['', 'Whoever scores gives up the hammer, the last stone.'], ['', 'Early guards are protected and go back if removed.']]],
 ];
 
@@ -76,7 +76,7 @@ export function drawHelp(ctx, vw, vh) {
   write(ctx, 'Any stone on glass runs farther and curls less. Your rival throws next.', vw / 2, y + 144, 12, { color: INK.cream, align: 'center' });
   LESSONS.forEach(([title, lines], i) => {
     const bx = x + 24 + (i % 2) * (w / 2 - 18);
-    const by = y + 184 + Math.floor(i / 2) * 192;
+    const by = y + 184 + Math.floor(i / 2) * 202;
     write(ctx, title, bx + 8, by + 14, 17, { color: INK.amber, weight: 'black' });
     let ly = by + 46;
     for (const [key, words] of lines) {
@@ -210,22 +210,18 @@ export function drawPause(ctx, vw, vh, season) {
   button(ctx, 'leave', x + 30, y + 308, 280, 46, 'LEAVE THE RINK', { size: 14 });
 }
 
-/** Between ends: who scored, why, and who has the hammer now. */
-export function drawEndCard(ctx, vw, y, rally) {
+/** Between ends: why the score is what it is, who has the hammer now, and what becomes of the glass. */
+export function drawEndCard(ctx, { x, y, w, h }, rally) {
   const { end, match, club } = rally;
-  const cx = vw / 2;
   const blank = end.count === 0;
   const yours = end.team === YOU;
-  const title = blank ? 'BLANK END' : `${yours ? 'YOU' : club.name} ${end.stolen ? 'STEAL' : yours ? 'SCORE' : 'SCORE'} ${end.count}`;
-  const w = Math.max(520, measure(title, 40, { weight: 'black' }) + 90);
-  panel(ctx, cx - w / 2, y, w, 178, { edge: blank ? INK.cream : css(yours ? HOME_CLUB.cap : club.cap) });
-  write(ctx, title, cx, y + 48, 40, { color: blank ? INK.cream : yours ? INK.amber : css(club.trim), weight: 'black', align: 'center', fit: w - 60 });
+  panel(ctx, x, y, w, h, { edge: blank ? INK.cream : css(yours ? HOME_CLUB.cap : club.cap) });
   const next = match.hammer;
-  hammerIcon(ctx, cx - 178, y + 93, 17);
+  hammerIcon(ctx, x + 48, y + 45, 24);
   const reason = blank ? 'Nobody scored, so the hammer stays put' : `${next === YOU ? 'You' : club.name} take the hammer for end ${match.end + 1}`;
-  write(ctx, reason, cx - 156, y + 95, 12, { color: INK.cream, weight: 'bold', fit: 350 });
-  write(ctx, `${end.glass.toFixed(0)} m of glass gets ${match.ice.keepGlass ? 'half ' : ''}pebbled over`, cx, y + 120, 10.5, { color: INK.glass, weight: 'bold', align: 'center' });
-  button(ctx, 'next-end', cx - 110, y + 134, 220, 34, 'NEXT END · SPACE', { on: true, size: 12 });
+  write(ctx, reason, x + 82, y + 46, 17, { color: INK.cream, weight: 'black', fit: w - 380 });
+  write(ctx, `${end.glass.toFixed(0)} m of glass gets ${match.ice.keepGlass ? 'half ' : ''}pebbled over before the next end`, x + 82, y + 84, 13, { color: INK.glass, weight: 'bold', fit: w - 380 });
+  button(ctx, 'next-end', x + w - 274, y + 30, 250, h - 60, 'NEXT END · SPACE', { on: true, size: 15 });
 }
 
 export function drawFinal(ctx, vw, vh, rally, context) {
@@ -269,13 +265,12 @@ export function drawFinal(ctx, vw, vh, rally, context) {
   button(ctx, 'leave', vw / 2 + 10, by, 290, 54, context.bonspiel ? 'BACK TO THE LADDER' : 'LEAVE THE RINK', { size: 15 });
 }
 
-export function drawProblemEnd(ctx, vw, y, rally, index) {
-  const cx = vw / 2;
+export function drawProblemEnd(ctx, { x, y, w, h }, rally, index) {
   const { won, team, count } = rally.end;
-  panel(ctx, cx - 280, y, 560, 170, { edge: won ? INK.amber : INK.bad });
-  write(ctx, won ? 'SOLVED!' : 'NOT THIS TIME', cx, y + 46, 36, { color: won ? INK.amber : INK.bad, weight: 'black', align: 'center' });
-  write(ctx, team === null ? 'Nobody scores' : `${team === YOU ? 'You score' : 'They steal'} ${count} · you needed ${rally.puzzle.need}`, cx, y + 88, 13, { color: INK.cream, weight: 'bold', align: 'center' });
-  button(ctx, 'restart', cx - 262, y + 112, 168, 42, 'THROW IT AGAIN', { on: !won, size: 11.5 });
-  if (index < PROBLEMS.length - 1) button(ctx, `problem-${index + 1}`, cx - 84, y + 112, 168, 42, 'NEXT PROBLEM', { on: won, size: 11.5 });
-  button(ctx, 'leave', cx + 94, y + 112, 168, 42, 'ALL PROBLEMS', { size: 11.5 });
+  panel(ctx, x, y, w, h, { edge: won ? INK.amber : INK.bad });
+  write(ctx, won ? 'SOLVED!' : 'NOT THIS TIME', x + 28, y + 50, 34, { color: won ? INK.amber : INK.bad, weight: 'black', fit: 350 });
+  write(ctx, team === null ? 'Nobody scores' : `${team === YOU ? 'You score' : 'They steal'} ${count} · you needed ${rally.puzzle.need}`, x + 28, y + 92, 14, { color: INK.cream, weight: 'bold', fit: 350 });
+  const room = (w - 400 - 20) / 3;
+  const choices = [['restart', 'THROW IT AGAIN', !won], index < PROBLEMS.length - 1 ? [`problem-${index + 1}`, 'NEXT PROBLEM', won] : null, ['leave', 'ALL PROBLEMS', false]];
+  choices.forEach((choice, i) => choice && button(ctx, choice[0], x + 400 + i * room, y + 34, room - 10, h - 68, choice[1], { on: choice[2], size: 11.5 }));
 }
